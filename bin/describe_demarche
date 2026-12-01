@@ -3,12 +3,70 @@
 
 require_relative '../config/environment'
 
-def display_inline_options(champ)
+# Conditions d'affichage : l'API ne les expose que sur la révision brouillon
+# (requête demarcheChamps), on les rattache aux champs par leur stable_id.
+CONDITIONS_QUERY = MesDemarches::Client.parse <<~GRAPHQL
+  query DemarcheConditions($demarche: Int!) {
+    demarcheChamps(demarche: { number: $demarche }) {
+      stableId
+      condition {
+        combinateur
+        termes {
+          champSourceLibelle
+          champSourceStableId
+          operateur
+          valeur
+        }
+      }
+    }
+  }
+GRAPHQL
+
+OPERATEURS = {
+  'egal' => '=', 'different' => '≠',
+  'superieur' => '>', 'superieur_ou_egal' => '≥',
+  'inferieur' => '<', 'inferieur_ou_egal' => '≤',
+  'inclut' => 'contient', 'exclut' => 'ne contient pas'
+}.freeze
+
+VALEURS = { 'true' => 'oui', 'false' => 'non' }.freeze
+
+def format_condition(condition)
+  termes = condition.termes.map do |terme|
+    source = terme.champ_source_libelle || "champ supprimé #{terme.champ_source_stable_id}"
+    operateur = OPERATEURS.fetch(terme.operateur, terme.operateur.tr('_', ' '))
+    "« #{source} » #{operateur} #{VALEURS.fetch(terme.valeur, terme.valeur)}"
+  end
+  "si #{termes.join(" #{condition.combinateur} ")}"
+end
+
+# Renvoie { stable_id => "si « Champ » = valeur ET …" }, ou {} si l'API ne répond pas.
+def load_conditions(demarche_number)
+  result = MesDemarches.query(CONDITIONS_QUERY::DemarcheConditions, variables: { demarche: demarche_number })
+  champs = result.data&.demarche_champs
+  if champs.nil?
+    warn "Conditions d'affichage indisponibles : #{result.errors.to_h.values.flatten.join(', ')}"
+    return {}
+  end
+  champs.select(&:condition).to_h { |champ| [champ.stable_id, format_condition(champ.condition)] }
+rescue StandardError => e
+  warn "Conditions d'affichage indisponibles : #{e.message}"
+  {}
+end
+
+def condition_of(champ, conditions)
+  stable_id = Base64.decode64(champ.id).split('-').last
+  conditions[stable_id]
+end
+
+def display_inline_options(champ, conditions)
   options = []
 
   # Afficher uniquement si non obligatoire (required=false)
   # Par défaut, on suppose que les champs sont obligatoires
   options << 'Non obligatoire' if champ.respond_to?(:required) && champ.required == false
+  condition = condition_of(champ, conditions)
+  options << condition if condition
 
   return '' if options.empty?
 
@@ -31,10 +89,10 @@ def display_dropdown_options(champ, indent_level)
   puts "#{indent}... et #{remaining} autre#{'s' if remaining > 1} option#{'s' if remaining > 1}"
 end
 
-def display_champ(champ, indent_level)
+def display_champ(champ, indent_level, conditions)
   indent = '  ' * indent_level
   type = champ.__typename.gsub('ChampDescriptor', '')
-  inline_options = display_inline_options(champ)
+  inline_options = display_inline_options(champ, conditions)
 
   puts "#{indent}#{champ.label} : #{type}#{inline_options}"
 
@@ -45,7 +103,7 @@ def display_champ(champ, indent_level)
   return unless champ.__typename == 'RepetitionChampDescriptor' && champ.respond_to?(:champ_descriptors)
 
   champ.champ_descriptors.each do |sub_champ|
-    display_champ(sub_champ, indent_level + 1)
+    display_champ(sub_champ, indent_level + 1, conditions)
   end
 end
 
@@ -66,7 +124,7 @@ def detect_section_depth(label)
   segments.size
 end
 
-def display_champs(champs, title)
+def display_champs(champs, title, conditions)
   puts "\n#{title}"
   puts '=' * title.length
 
@@ -80,7 +138,8 @@ def display_champs(champs, title)
       section_indent = '  ' * depth
 
       # Afficher le titre avec son indentation
-      puts "\n#{section_indent}#{champ.label}"
+      condition = condition_of(champ, conditions)
+      puts "\n#{section_indent}#{champ.label}#{" { #{condition} }" if condition}"
 
       # Les champs suivants seront indentés d'un niveau de plus
       indent_level = depth + 1
@@ -89,15 +148,17 @@ def display_champs(champs, title)
       next
     else
       # Champ normal
-      display_champ(champ, indent_level)
+      display_champ(champ, indent_level, conditions)
     end
   end
 end
 
 # Vérifier les arguments
 if ARGV.empty?
-  puts "Usage: #{$PROGRAM_NAME} <numero_demarche>"
+  puts "Usage: #{$PROGRAM_NAME} <numero_demarche> [--brouillon]"
   puts "Exemple: #{$PROGRAM_NAME} 3508"
+  puts '  --brouillon : décrit la révision brouillon plutôt que la révision publiée'
+  puts "Les conditions d'affichage sont toujours lues sur la révision brouillon."
   exit 1
 end
 
@@ -133,23 +194,27 @@ unless result.data.demarche
 end
 
 demarche = result.data.demarche
-revision = demarche.published_revision || demarche.draft_revision
+brouillon = ARGV.include?('--brouillon')
+revision = brouillon ? demarche.draft_revision : (demarche.published_revision || demarche.draft_revision)
 
 unless revision
   puts 'Erreur: Aucune révision disponible pour cette démarche'
   exit 1
 end
 
+conditions = load_conditions(demarche_number)
+
 # Affichage
 puts "\n#{'=' * 80}"
 puts "Démarche #{demarche.number} : #{demarche.title}"
+puts "Révision #{revision == demarche.draft_revision ? 'brouillon' : 'publiée'} (conditions d'affichage : révision brouillon)"
 puts '=' * 80
 
 # Champs (remplis par l'usager)
-display_champs(revision.champ_descriptors, "CHAMPS (remplis par l'usager)")
+display_champs(revision.champ_descriptors, "CHAMPS (remplis par l'usager)", conditions)
 
 # Annotations privées (remplies par les agents)
-display_champs(revision.annotation_descriptors, 'ANNOTATIONS PRIVÉES (remplies par les agents)')
+display_champs(revision.annotation_descriptors, 'ANNOTATIONS PRIVÉES (remplies par les agents)', conditions)
 
 puts "\n#{'=' * 80}"
 puts 'Fin de la description'

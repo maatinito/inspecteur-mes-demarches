@@ -62,8 +62,11 @@ bundle exec scss-lint app/assets/stylesheets/
 ### Useful Scripts
 
 ```bash
-# Describe all fields (champs + annotations) of a démarche via GraphQL
-bin/describe_demarche <numero_demarche>
+# Describe all fields (champs + annotations) of a démarche via GraphQL, with
+# their display conditions ({ si « Champ » = valeur ET … }). Reads the published
+# revision by default; --brouillon reads the draft one. Conditions always come
+# from the draft revision (the API exposes them only there).
+bin/describe_demarche <numero_demarche> [--brouillon]
 # Example: bin/describe_demarche 3194
 
 # Generate the merge-field annex of a démarche: a .docx listing every champ and
