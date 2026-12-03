@@ -26,6 +26,8 @@ module SchemaBuilders
       'TextChampDescriptor' => { type: 'text', config: {} },
       'TextareaChampDescriptor' => { type: 'long_text', config: {} },
       'IntegerNumberChampDescriptor' => { type: 'number', config: { number_decimal_places: 0 } },
+      # Ancien type « nombre » de Mes-Démarches : sur les dossiers, la valeur arrive en IntegerNumberChamp.
+      'NumberChampDescriptor' => { type: 'number', config: { number_decimal_places: 0 } },
       'DecimalNumberChampDescriptor' => { type: 'number', config: { number_decimal_places: 2 } },
       'DateChampDescriptor' => { type: 'date', config: { date_format: 'EU', date_include_time: false } },
       'DatetimeChampDescriptor' => { type: 'date', config: { date_format: 'EU', date_include_time: true } },
@@ -48,6 +50,7 @@ module SchemaBuilders
       'TextChampDescriptor' => { type: 'Text', config: {} },
       'TextareaChampDescriptor' => { type: 'Text', config: {} },
       'IntegerNumberChampDescriptor' => { type: 'Int', config: {} },
+      'NumberChampDescriptor' => { type: 'Int', config: {} }, # ancien type « nombre »
       'DecimalNumberChampDescriptor' => { type: 'Numeric', config: {} },
       'DateChampDescriptor' => { type: 'Date', config: {} },
       'DatetimeChampDescriptor' => { type: 'DateTime:UTC', config: {} },

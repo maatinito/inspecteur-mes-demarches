@@ -34,6 +34,12 @@ RSpec.describe MesDemarchesToBaserow::TypeMapper do
       expect(result[:config][:number_decimal_places]).to eq(0)
     end
 
+    it 'maps NumberChampDescriptor (ancien type nombre) to number with 0 decimals' do
+      result = mapper.map_field_type('NumberChampDescriptor')
+      expect(result[:type]).to eq('number')
+      expect(result[:config][:number_decimal_places]).to eq(0)
+    end
+
     it 'maps DecimalNumberChampDescriptor to number with 2 decimals' do
       result = mapper.map_field_type('DecimalNumberChampDescriptor')
       expect(result[:type]).to eq('number')

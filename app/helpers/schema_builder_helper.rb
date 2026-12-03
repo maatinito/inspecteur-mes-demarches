@@ -10,6 +10,7 @@ module SchemaBuilderHelper
     'DropDownListChampDescriptor' => 'liste déroulante',
     'MultipleDropDownListChampDescriptor' => 'choix multiple',
     'IntegerNumberChampDescriptor' => 'nombre entier',
+    'NumberChampDescriptor' => 'nombre entier',
     'DecimalNumberChampDescriptor' => 'nombre décimal',
     'DateChampDescriptor' => 'date',
     'DatetimeChampDescriptor' => 'date et heure'

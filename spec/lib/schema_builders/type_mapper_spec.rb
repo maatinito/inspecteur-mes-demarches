@@ -23,6 +23,12 @@ RSpec.describe SchemaBuilders::TypeMapper do
         expect(mapper.call('IntegerNumberChampDescriptor')).to eq('number')
       end
 
+      it 'mappe NumberChampDescriptor (ancien type nombre) sur number sans décimale' do
+        result = mapper.map_field_type('NumberChampDescriptor')
+        expect(result[:type]).to eq('number')
+        expect(result[:config][:number_decimal_places]).to eq(0)
+      end
+
       it 'mappe DateChampDescriptor sur date' do
         expect(mapper.call('DateChampDescriptor')).to eq('date')
       end
@@ -100,6 +106,10 @@ RSpec.describe SchemaBuilders::TypeMapper do
 
       it 'mappe IntegerNumberChampDescriptor sur Int' do
         expect(mapper.call('IntegerNumberChampDescriptor')).to eq('Int')
+      end
+
+      it 'mappe NumberChampDescriptor (ancien type nombre) sur Int' do
+        expect(mapper.call('NumberChampDescriptor')).to eq('Int')
       end
 
       it 'mappe DecimalNumberChampDescriptor sur Numeric' do

@@ -17,6 +17,7 @@ module MesDemarchesToGrist
       'TextChampDescriptor' => { type: 'Text', config: {} },
       'TextareaChampDescriptor' => { type: 'Text', config: {} },
       'IntegerNumberChampDescriptor' => { type: 'Integer', config: {} },
+      'NumberChampDescriptor' => { type: 'Integer', config: {} }, # ancien type « nombre »
       'DecimalNumberChampDescriptor' => { type: 'Numeric', config: {} },
       'DateChampDescriptor' => { type: 'Date', config: {} },
       'DatetimeChampDescriptor' => { type: 'DateTime:UTC', config: {} },

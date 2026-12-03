@@ -42,6 +42,11 @@ RSpec.describe MesDemarchesToGrist::TypeMapper do
       expect(result[:type]).to eq('Integer')
     end
 
+    it 'maps NumberChampDescriptor (ancien type nombre) to Integer' do
+      result = mapper.map_field_type('NumberChampDescriptor')
+      expect(result[:type]).to eq('Integer')
+    end
+
     it 'maps DecimalNumber to Numeric' do
       result = mapper.map_field_type('DecimalNumberChampDescriptor')
       expect(result[:type]).to eq('Numeric')
