@@ -2,7 +2,7 @@
 
 class Schedule < FieldChecker
   def version
-    super + @controls.map(&:version).reduce(0, &:+) + 2
+    super + @controls.map(&:version).reduce(0, &:+) + 3
   end
 
   def required_fields
@@ -67,10 +67,12 @@ class Schedule < FieldChecker
   end
 
   def datetime_pivot
-    date = field(@params[:champ_date_de_reference])
+    name = @params[:champ_date_de_reference]
+    # La date de référence peut être un champ usager ou une annotation privée (cas DGEN : « Date de fin »)
+    date = field(name, warn_if_empty: false) || annotation(name, warn_if_empty: false)
     iso = date.present? && date.__typename == 'DateChamp' ? date.date_value : date&.string_value
     unless date.present? && %w[DateTimeChamp DateChamp].include?(date.__typename) && iso.present?
-      Rails.logger.info("L'attribut #{@params[:champ]} ne donne aucune date #{date} ==> aucune tache ne sera exécutée")
+      Rails.logger.info("L'attribut #{name} ne donne aucune date #{date} ==> aucune tache ne sera exécutée")
       return
     end
     iso

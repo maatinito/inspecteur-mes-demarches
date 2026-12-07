@@ -109,3 +109,39 @@ RSpec.describe Schedule, type: :model do
     end
   end
 end
+
+RSpec.describe Schedule, '#datetime_pivot', type: :model do
+  subject { described_class.new(params) }
+
+  let(:params) { { champ_date_de_reference: 'champ', champ_stockage: 'stockage', taches: {} } }
+  let(:date_champ) { double(label: 'champ', __typename: 'DateChamp', date_value: '2027-02-20', string_value: '20 février 2027') }
+  let(:champs) { [] }
+  let(:annotations) { [] }
+  let(:dossier) { double(number: 1, champs:, annotations:) }
+
+  before do
+    subject.instance_variable_set(:@dossier, dossier)
+  end
+
+  context 'when the reference date is a champ' do
+    let(:champs) { [date_champ] }
+
+    it 'returns its ISO date' do
+      expect(subject.send(:datetime_pivot)).to eq('2027-02-20')
+    end
+  end
+
+  context 'when the reference date is a private annotation' do
+    let(:annotations) { [date_champ] }
+
+    it 'returns its ISO date' do
+      expect(subject.send(:datetime_pivot)).to eq('2027-02-20')
+    end
+  end
+
+  context 'when the reference date is nowhere' do
+    it 'returns nil' do
+      expect(subject.send(:datetime_pivot)).to be_nil
+    end
+  end
+end
