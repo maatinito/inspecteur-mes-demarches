@@ -10,13 +10,15 @@ module EcritureBloc
   private
 
   # lignes : une valeur par colonne, dans l'ordre de `colonnes`. Le bloc
-  # optionnel reçoit chaque ligne en trop avant qu'elle soit vidée.
+  # optionnel reçoit chaque ligne du bloc et la ligne qu'elle va recevoir (nil
+  # pour une ligne en trop, qui sera vidée), avant l'écriture ; s'il renvoie
+  # true, il a lui-même modifié une annotation.
   def recopie(bloc_label, lignes, colonnes)
     bloc = SetAnnotationValue.allocate_blocks(@dossier, @demarche.instructeur, bloc_label, lignes.size)
     changed = false
     bloc.rows.each_with_index do |row, index|
       ligne = lignes[index]
-      yield row if ligne.nil? && block_given?
+      changed |= yield(row, ligne) == true if block_given?
       colonnes.each_with_index do |label, colonne|
         changed |= ecrit(row, bloc_label, label, ligne && ligne[colonne])
       end

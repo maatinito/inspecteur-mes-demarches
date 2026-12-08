@@ -30,7 +30,25 @@ module Catanat
     def ecrit_pertes = ecrit_lignes(lignes)
 
     def ecrit_lignes(lignes)
-      recopie(bloc_destination, lignes, self.class::COLONNES) { |row| avertir_ligne_retiree(row) }
+      recopie(bloc_destination, lignes, self.class::COLONNES) do |row, ligne|
+        ligne ? vider_retenus_si_autre_groupe(row, ligne.first) : avertir_ligne_retiree(row)
+      end
+    end
+
+    # Les lignes sont réutilisées dans l'ordre : quand une ligne change de
+    # groupe (famille, type, catégorie), les saisies de l'instructeur faites pour
+    # l'ancien groupe ne valent plus pour le nouveau. On les remet à zéro et on
+    # le signale. Retourne vrai si une annotation a changé.
+    def vider_retenus_si_autre_groupe(row, groupe) # rubocop:disable Naming/PredicateMethod
+      avant = valeur(row, self.class::COLONNES.first).to_s
+      return false if avant.blank? || avant == groupe.to_s
+
+      saisies = self.class::RETENUS.select { |label| valeur(row, label).to_i.positive? }
+      return false if saisies.empty?
+
+      Rails.logger.warn("Dossier #{@dossier.number} : une ligne de '#{bloc_destination}' passe de « #{avant} » à " \
+                        "« #{groupe} » : saisie de l'instructeur remise à zéro (#{saisies.join(', ')})")
+      saisies.map { |label| ecrit(row, bloc_destination, label, nil) }.any?
     end
 
     # Une ligne qui n'a plus de perte déclarée est vidée, sauf les colonnes de

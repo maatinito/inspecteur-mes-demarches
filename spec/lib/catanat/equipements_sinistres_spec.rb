@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe Catanat::EquipementsSinistres do
+RSpec.describe Catanat::EquipementsSinistres do # rubocop:disable Metrics/BlockLength
   let(:controle) do
     described_class.new(bloc_destination: 'Équipements et bâtiments indemnisés',
                         champs_source: { 'Moyen matériel endommagé': '{Matériel agricole}{ (;Référence et caractéristique;)}',
@@ -44,14 +44,15 @@ RSpec.describe Catanat::EquipementsSinistres do
            ])
   end
   let(:lien) { double('Champ', label: "N° du dossier d'inscription CATANAT", __typename: 'DossierLinkChamp', dossier: inscription) }
-  let(:rows) do
-    Array.new(3) do
-      double('Row', champs: [*described_class::COLONNES, described_class::RETENUS.first].map do |label|
-        double('Champ', id: SecureRandom.hex(4), label:, __typename: label == described_class::RETENUS.first ? 'IntegerNumberChamp' : 'TextChamp',
-                        value: nil, int_value: nil)
-      end)
-    end
+  # ligne du bloc d'annotations, avec ce qu'elle contient déjà (catégorie, montant retenu par l'instructeur)
+  def ligne(categorie = nil, retenu = nil)
+    double('Row', champs: [*described_class::COLONNES, described_class::RETENUS.first].map do |label|
+      retenu_label = label == described_class::RETENUS.first
+      double('Champ', id: SecureRandom.hex(4), label:, __typename: retenu_label ? 'IntegerNumberChamp' : 'TextChamp',
+                      value: label == "Catégorie d'équipement" ? categorie : nil, int_value: retenu_label ? retenu : nil)
+    end)
   end
+  let(:rows) { Array.new(3) { ligne } }
   let(:bloc) { double('Bloc', label: 'Équipements et bâtiments indemnisés', rows:) }
   let(:dossier) do
     double('Dossier', id: 'D1', number: 1, state: 'en_construction', champs: [materiels, batiments, lien], annotations: [bloc])
@@ -60,6 +61,7 @@ RSpec.describe Catanat::EquipementsSinistres do
   before do
     allow(SetAnnotationValue).to receive(:allocate_blocks).and_return(bloc)
     allow(SetAnnotationValue).to receive(:raw_set_value)
+    allow(Rails.logger).to receive(:warn)
     controle.dossier = dossier
     controle.process(demarche, dossier)
   end
@@ -95,6 +97,21 @@ RSpec.describe Catanat::EquipementsSinistres do
       Endommagé :
        - serre tunnel – 800000 F
     TEXTE
+  end
+
+  context 'when the category of a row changes' do
+    let(:travaux) { "Travaux d'aménagements (pistes à refaire, caniveaux, nettoyage parcelle)" }
+    let(:rows) { [ligne(travaux, 120_000), ligne(serres, 500_000), ligne] }
+
+    it "clears the instructor's amount entered for the previous category, and warns" do
+      ecrit?(0, 'Montant retenu (F)', 0)
+      expect(Rails.logger).to have_received(:warn).with(/passe de « Travaux d'aménagements.* à « Matériels d'irrigation » .*\(Montant retenu \(F\)\)/)
+    end
+
+    it "keeps the instructor's amount when the category is unchanged" do
+      retenu = rows[1].champs.find { it.label == 'Montant retenu (F)' }
+      expect(SetAnnotationValue).not_to have_received(:raw_set_value).with(anything, anything, retenu.id, anything)
+    end
   end
 
   it 'never writes the amount kept by the instructor' do
