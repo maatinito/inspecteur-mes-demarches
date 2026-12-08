@@ -3,9 +3,12 @@
 require 'rails_helper'
 
 RSpec.describe Catanat::ElevagesSinistres do
-  let(:controle) { described_class.new(champ: 'Élevage sinistré', bloc_destination: 'Élevages indemnisés') }
+  let(:params) do
+    { champ: 'Élevage sinistré', bloc_destination: 'Élevages indemnisés', champ_souscrit: "N° du dossier d'inscription CATANAT.Elevage" }
+  end
+  let(:controle) { described_class.new(params) }
   let(:demarche) { double('Demarche', instructeur: 'instructeur') }
-  let(:poules) { 'Poules pondeuses et poulets de chair' }
+  let(:chevres) { 'Chèvres bouclées' }
 
   def perte(type, nombre, bio: false)
     double('Row', champs: [
@@ -15,11 +18,20 @@ RSpec.describe Catanat::ElevagesSinistres do
            ])
   end
 
-  let(:source) do
-    double('Bloc', label: 'Élevage sinistré', __typename: 'RepetitionChamp', rows: [
-             perte(poules, 40), perte('Bovins reproducteurs', 2), perte(poules, 10), perte(poules, 5, bio: true)
+  # ligne du bloc « Elevage » de l'inscription (3335) : apostrophe typographique
+  def souscrit(type, effectif, bio: false)
+    double('Row', champs: [
+             double('Champ', label: 'Type d’élevage', __typename: 'TextChamp', value: type),
+             double('Champ', label: 'Effectif', __typename: 'TextChamp', value: effectif.to_s),
+             double('Champ', label: 'Bio', __typename: 'CheckboxChamp', checked: bio)
            ])
   end
+
+  let(:pertes) { [perte(chevres, 10, bio: true), perte('Bovins reproducteurs', 2), perte(chevres, 5)] }
+  let(:source) { double('Bloc', label: 'Élevage sinistré', __typename: 'RepetitionChamp', rows: pertes) }
+  let(:souscrits) { [souscrit(chevres, 120, bio: true), souscrit('Chevres bouclees', 34, bio: true), souscrit('Porcs reproducteurs', 18)] }
+  let(:inscription) { double('Dossier', champs: [], annotations: [double('Bloc', label: 'Elevage', __typename: 'RepetitionChamp', rows: souscrits)]) }
+  let(:lien) { double('Champ', label: "N° du dossier d'inscription CATANAT", __typename: 'DossierLinkChamp', dossier: inscription) }
   let(:rows) do
     Array.new(2) do
       double('Row', champs: [*described_class::COLONNES, *described_class::RETENUS].map do |label|
@@ -29,7 +41,7 @@ RSpec.describe Catanat::ElevagesSinistres do
     end
   end
   let(:bloc) { double('Bloc', label: 'Élevages indemnisés', rows:) }
-  let(:dossier) { double('Dossier', id: 'D1', number: 1, state: 'en_construction', champs: [source], annotations: [bloc]) }
+  let(:dossier) { double('Dossier', id: 'D1', number: 1, state: 'en_construction', champs: [source, lien], annotations: [bloc]) }
 
   before do
     allow(SetAnnotationValue).to receive(:allocate_blocks).and_return(bloc)
@@ -43,13 +55,40 @@ RSpec.describe Catanat::ElevagesSinistres do
     expect(SetAnnotationValue).to have_received(:raw_set_value).with('D1', 'instructeur', champ.id, valeur)
   end
 
-  it 'writes one row per type of animal, bio and non bio side by side' do
+  it 'writes one row per type of animal' do
     expect(SetAnnotationValue).to have_received(:allocate_blocks).with(dossier, 'instructeur', 'Élevages indemnisés', 2)
-    ecrit?(0, "Catégorie d'animaux", poules)
-    ecrit?(0, 'Animaux déclarés non bio', '50')
-    ecrit?(0, 'Animaux déclarés bio', '5')
+    ecrit?(0, "Catégorie d'animaux", chevres)
     ecrit?(1, "Catégorie d'animaux", 'Bovins reproducteurs')
-    ecrit?(1, 'Animaux déclarés bio', '0')
+  end
+
+  it 'sums up the subscribed animals of the type, however spelled, then the damaged ones by mode, bio first' do
+    ecrit?(0, 'Souscrit et déclaré Élevage', <<~TEXTE.chomp)
+      Souscrit :
+       - 154 animaux, dont 154 en bio
+      Endommagé :
+       - Bio : 10 animaux
+       - Non bio : 5 animaux
+    TEXTE
+  end
+
+  it 'says so when the type was not subscribed' do
+    ecrit?(1, 'Souscrit et déclaré Élevage', "Souscrit :\n - aucun élevage de ce type\nEndommagé :\n - Non bio : 2 animaux")
+  end
+
+  context 'with a single animal' do
+    let(:pertes) { [perte('Porcs reproducteurs', 1)] }
+
+    it 'writes animal in the singular' do
+      ecrit?(0, 'Souscrit et déclaré Élevage', "Souscrit :\n - 18 animaux, dont 0 en bio\nEndommagé :\n - Non bio : 1 animal")
+    end
+  end
+
+  context 'without champ_souscrit' do
+    let(:params) { { champ: 'Élevage sinistré', bloc_destination: 'Élevages indemnisés' } }
+
+    it 'shows nothing subscribed' do
+      ecrit?(0, 'Souscrit et déclaré Élevage', start_with("Souscrit :\n - aucun élevage de ce type\n"))
+    end
   end
 
   it 'never writes the animals kept by the instructor' do

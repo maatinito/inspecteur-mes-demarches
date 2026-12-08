@@ -3,17 +3,31 @@
 module Catanat
   # Regroupe par type d'animal les pertes d'élevage déclarées (une ligne par
   # élevage sinistré) et les recopie dans un bloc d'annotations, une ligne par
-  # type : Catégorie d'animaux, Animaux déclarés non bio, Animaux déclarés bio.
+  # type : Catégorie d'animaux et « Souscrit et déclaré Élevage », une zone de
+  # texte qui met côte à côte les animaux souscrits dans l'inscription (3335)
+  # pour ce type et les animaux perdus, par mode :
+  #
+  #   Souscrit :
+  #    - 154 animaux, dont 154 en bio
+  #   Endommagé :
+  #    - Bio : 10 animaux
+  #    - Non bio : 5 animaux
+  #
+  # Le souscrit vient de `champ_souscrit`, le bloc « Elevage » du dossier
+  # d'inscription lié (Type d’élevage, Effectif, Bio) ; le type y est rapproché
+  # de celui de la déclaration en ignorant accents et ponctuation.
+  #
   # Le barème bio de l'annexe 2/4 diffère selon le type (pas de majoration
   # uniforme) : bio et non bio restent sur la même ligne, que le plafond
   # couvre entière. Les animaux retenus saisis par l'instructeur et les
   # formules ne sont pas touchés.
   class ElevagesSinistres < PertesRegroupees
-    COLONNES = ["Catégorie d'animaux", 'Animaux déclarés non bio', 'Animaux déclarés bio'].freeze
+    COLONNES = ["Catégorie d'animaux", 'Souscrit et déclaré Élevage'].freeze
     RETENUS = ['Animaux retenus non bio', 'Animaux retenus bio'].freeze
+    MODES = { 'Bio' => true, 'Non bio' => false }.freeze
 
     def version
-      super + 1
+      super + 2
     end
 
     def required_fields
@@ -21,7 +35,7 @@ module Catanat
     end
 
     def authorized_fields
-      super + %i[champ_type champ_bio champ_nombre]
+      super + %i[champ_type champ_bio champ_nombre champ_souscrit]
     end
 
     private
@@ -30,7 +44,13 @@ module Catanat
     def champ_bio = @params[:champ_bio] || 'Élevage bio ?'
     def champ_nombre = @params[:champ_nombre] || "Nombre d'animaux perdus"
 
-    def lignes = par_type(pertes)
+    def lignes
+      souscrits = elevages_souscrits
+      pertes.group_by { it[:type] }.map do |type, liste|
+        du_type = souscrits.select { option_equivalente(it[:type], [type]) == type }
+        [type, souscrit_et_endommage([souscrit(du_type)], endommage(liste))]
+      end
+    end
 
     def pertes
       lignes_du_bloc(@params[:champ]).filter_map do |row|
@@ -41,11 +61,28 @@ module Catanat
       end
     end
 
-    def par_type(pertes)
-      pertes.group_by { it[:type] }.map do |type, liste|
-        bio, non_bio = liste.partition { it[:bio] }
-        [type, non_bio.sum { it[:nombre] }, bio.sum { it[:nombre] }]
+    # lignes du bloc de l'inscription liée ({ type:, effectif:, bio: })
+    def elevages_souscrits
+      return [] if @params[:champ_souscrit].blank?
+
+      lignes_du_bloc(@params[:champ_souscrit]).map do |row|
+        { type: valeur(row, 'Type d’élevage'), effectif: valeur(row, 'Effectif').to_i, bio: valeur(row, 'Bio') == 'true' }
       end
     end
+
+    def souscrit(elevages)
+      return 'aucun élevage de ce type' if elevages.blank?
+
+      "#{animaux(elevages.sum { it[:effectif] })}, dont #{elevages.select { it[:bio] }.sum { it[:effectif] }} en bio"
+    end
+
+    def endommage(pertes)
+      MODES.filter_map do |mode, bio|
+        perdus = pertes.select { !!it[:bio] == bio }
+        "#{mode} : #{animaux(perdus.sum { it[:nombre] })}" if perdus.any?
+      end
+    end
+
+    def animaux(nombre) = "#{nombre} #{nombre == 1 ? 'animal' : 'animaux'}"
   end
 end
