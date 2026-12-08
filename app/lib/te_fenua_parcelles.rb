@@ -47,15 +47,19 @@ class TeFenuaParcelles < FieldChecker
     super
     return unless must_check?(dossier)
 
-    parcelles = geo_areas.map { |area| infos(area) }.compact
+    ecrit_parcelles(geo_areas.map { |area| infos(area) }.compact)
+  end
+
+  private
+
+  # Une ligne du bloc par parcelle ; redéfini par Catanat::ParcellesSinistrees.
+  def ecrit_parcelles(parcelles)
     return if parcelles.empty? && lignes_actuelles(@params[:bloc_destination]).blank?
 
     colonnes = self.colonnes
     lignes = parcelles.map { |parcelle| colonnes.values.map { |valeur| valeur.call(parcelle).to_s } }
     dossier_updated(@dossier) if recopie(@params[:bloc_destination], lignes, colonnes.keys)
   end
-
-  private
 
   def champ_titre = @params[:champ_titre] || 'Parcelle'
 
