@@ -75,17 +75,21 @@ RSpec.describe Catanat::CulturesSinistrees do
   end
 
   it 'sums up the subscription and lists the declared cultures by mode, bio first' do
-    ecrit?(0, 'Souscrit et déclaré', <<~TEXTE.chomp)
-      #{maraichage} : souscrit : 5000 m² au total, dont 2500 m² en bio
-      Déclaré : Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
-                Non bio (1500 m²) : patate (1500 m²)
+    ecrit?(0, 'Souscrit et déclaré Cultures', <<~TEXTE.chomp)
+      Souscrit :
+       - 5000 m² au total, dont 2500 m² en bio
+      Endommagé :
+       - Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
+       - Non bio (1500 m²) : patate (1500 m²)
     TEXTE
   end
 
   it 'says so when the family was not subscribed' do
-    ecrit?(1, 'Souscrit et déclaré', <<~TEXTE.chomp)
-      Vanille : souscrit : aucune culture de cette famille
-      Déclaré : Non bio (100 m²) : vanille (100 m²)
+    ecrit?(1, 'Souscrit et déclaré Cultures', <<~TEXTE.chomp)
+      Souscrit :
+       - aucune culture de cette famille
+      Endommagé :
+       - Non bio (100 m²) : vanille (100 m²)
     TEXTE
   end
 
@@ -93,24 +97,13 @@ RSpec.describe Catanat::CulturesSinistrees do
     let(:souscrits) { [souscrit('Vanille', 'vanille, vanille de tahiti')] }
 
     it 'shows the subscribed cultures as they are' do
-      ecrit?(1, 'Souscrit et déclaré', <<~TEXTE.chomp)
-        Vanille : souscrit : vanille, vanille de tahiti
-        Déclaré : Non bio (100 m²) : vanille (100 m²)
-      TEXTE
+      ecrit?(1, 'Souscrit et déclaré Cultures', start_with("Souscrit :\n - vanille, vanille de tahiti\nEndommagé :\n"))
     end
   end
 
   it 'never writes the surfaces kept by the instructor' do
     ids = rows.flat_map(&:champs).select { described_class::RETENUS.include?(it.label) }.map(&:id)
     expect(SetAnnotationValue).not_to have_received(:raw_set_value).with(anything, anything, satisfy { ids.include?(it) }, anything)
-  end
-
-  it 'writes the total damaged surface, bio included, when champ_surfaces is set' do
-    expect(SetAnnotationValue).not_to have_received(:set_value)
-    controle.params[:champ_surfaces] = 'Surfaces endommagées'
-    controle.process(demarche, dossier)
-    expect(SetAnnotationValue).to have_received(:set_value)
-      .with(dossier, 'instructeur', 'Surfaces endommagées', '3600 m² dont 2000 m² en bio')
   end
 end
 

@@ -4,14 +4,16 @@ module Catanat
   # Regroupe par catégorie du barème les équipements et bâtiments endommagés
   # déclarés dans un ou plusieurs blocs du formulaire et les recopie dans un
   # bloc d'annotations, une ligne par catégorie sinistrée : Catégorie
-  # d'équipement, Souscrit et déclaré, Montant déclaré (F) (somme des devis /
-  # factures). « Souscrit et déclaré » est une zone de texte qui met côte à
-  # côte les éléments souscrits dans l'inscription (3335) et les éléments
-  # déclarés de la catégorie :
+  # d'équipement, Souscrit et déclaré Équipements et bâtiments, Montant déclaré
+  # (F) (somme des devis / factures). La zone de texte met côte à côte les
+  # éléments souscrits dans l'inscription (3335) et les éléments déclarés de la
+  # catégorie (la catégorie, déjà dans la colonne voisine, n'est pas répétée) :
   #
-  #   Matériels d'irrigation : souscrit : pompe / P1 (2010) – valeur à neuf 300000 F
-  #   Déclaré : pompe (P2) – 100000 F
-  #             tuyaux – 50000 F
+  #   Souscrit :
+  #    - pompe / P1 (2010) – valeur à neuf 300000 F
+  #   Endommagé :
+  #    - pompe (P2) – 100000 F
+  #    - tuyaux – 50000 F
   #
   # Le montant retenu saisi par l'instructeur et les formules de plafond ne
   # sont pas touchés.
@@ -27,12 +29,11 @@ module Catanat
   #   champ_categorie : liste de la catégorie dans les blocs source et souscrits (défaut « Catégorie »)
   #   champ_montant : montant du devis / facture dans les blocs source
   class EquipementsSinistres < PertesRegroupees
-    COLONNES = ["Catégorie d'équipement", 'Souscrit et déclaré', 'Montant déclaré (F)'].freeze
-    ALIGNEMENT = ' ' * 'Déclaré : '.size
+    COLONNES = ["Catégorie d'équipement", 'Souscrit et déclaré Équipements et bâtiments', 'Montant déclaré (F)'].freeze
     RETENUS = ['Montant retenu (F)'].freeze
 
     def version
-      super + 2
+      super + 5
     end
 
     def required_fields
@@ -52,18 +53,17 @@ module Catanat
       souscrits = elements(@params[:souscrits]).group_by { it[:categorie] }
       elements(@params[:champs_source]).group_by { it[:categorie] }.map do |categorie, liste|
         souscrit = souscrits[option_equivalente(categorie, souscrits.keys)]
-        [categorie, "#{categorie} : souscrit : #{souscrit_texte(souscrit)}\n#{declare(liste)}", liste.sum { it[:montant] }]
+        [categorie, souscrit_et_endommage(souscrit_texte(souscrit), endommage(liste)), liste.sum { it[:montant] }]
       end
     end
 
     def souscrit_texte(elements)
       descriptions = Array(elements).map { it[:description] }.compact_blank
-      descriptions.empty? ? 'aucun élément de cette catégorie' : descriptions.join(' ; ')
+      descriptions.empty? ? ['aucun élément de cette catégorie'] : descriptions
     end
 
-    def declare(elements)
-      descriptions = elements.map { |e| [e[:description].presence, "#{e[:montant]} F"].compact.join(' – ') }
-      "Déclaré : #{descriptions.join("\n#{ALIGNEMENT}")}"
+    def endommage(elements)
+      elements.map { |e| [e[:description].presence, "#{e[:montant]} F"].compact.join(' – ') }
     end
 
     def elements(blocs)

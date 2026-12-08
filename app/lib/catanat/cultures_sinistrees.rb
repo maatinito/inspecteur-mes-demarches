@@ -6,13 +6,16 @@ module Catanat
   # une ligne par culture (culture, bio, surface détruite).
   #
   # bloc_indemnisation reçoit une ligne par famille de cultures sinistrée :
-  # Famille de cultures et « Souscrit et déclaré », une zone de texte qui met
+  # Famille de cultures et « Souscrit et déclaré Cultures », une zone de texte qui met
   # côte à côte ce que l'inscription (3335) a souscrit pour la famille et ce
-  # qui est déclaré sinistré, par mode :
+  # qui est déclaré sinistré, par mode (la famille, déjà dans la colonne voisine,
+  # n'est pas répétée) :
   #
-  #   Cultures maraîchères et horticoles : souscrit : 5000 m² au total, dont 2500 m² en bio
-  #   Déclaré : Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
-  #             Non bio (1500 m²) : patate (1500 m²)
+  #   Souscrit :
+  #    - 5000 m² au total, dont 2500 m² en bio
+  #   Endommagé :
+  #    - Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
+  #    - Non bio (1500 m²) : patate (1500 m²)
   #
   # Les m² retenus (bio, non bio) saisis par l'instructeur et les formules du
   # barème et du plafond, calculées sur la ligne de la famille, ne sont pas
@@ -27,20 +30,16 @@ module Catanat
   # cultures, que l'API expose pour une liste à choix unique. Si `familles`
   # (les options des listes Famille des annotations) est donné, elle est ramenée
   # à l'option qui ne diffère que par les accents ou la ponctuation.
-  #
-  # Si `champ_surfaces` est donné, cette annotation texte reçoit le total des
-  # surfaces déclarées : « 6000 m² dont 500 m² en bio ».
   class CulturesSinistrees < PertesRegroupees
     REFERENTIEL_COLUMN_ID = /\.referentiel\.data\.row\.(\w+)\z/
-    COLONNES = ['Famille de cultures', 'Souscrit et déclaré'].freeze
+    COLONNES = ['Famille de cultures', 'Souscrit et déclaré Cultures'].freeze
     RETENUS = ['m² retenus non bio', 'm² retenus bio'].freeze
     MODES = ['Bio', 'Non bio'].freeze
     # « tomate (2500 m² bio) », « pépinière maraichère, aromatique (1500 m² non bio) », « patate (1000 m²) »
     CULTURE_SOUSCRITE = /(?<culture>.+?) \((?<surface>\d+) m²(?: (?<mode>[^)]*))?\)(?:, |\z)/
-    ALIGNEMENT = ' ' * 'Déclaré : '.size
 
     def version
-      super + 3
+      super + 7
     end
 
     def required_fields
@@ -48,24 +47,17 @@ module Catanat
     end
 
     def authorized_fields
-      super + %i[champ_culture champ_bio champ_surface champ_surfaces familles champ_souscrit]
+      super + %i[champ_culture champ_bio champ_surface familles champ_souscrit]
     end
 
     private
 
     def bloc_destination = @params[:bloc_indemnisation]
 
-    def ecrit_pertes
-      cultures = declarations
-      changed = ecrit_lignes(lignes(cultures))
-      changed |= ecrit_surfaces(cultures) if @params[:champ_surfaces].present?
-      changed
-    end
-
-    def lignes(cultures)
+    def lignes
       souscriptions = cultures_souscrites
-      cultures.group_by { it[:famille] }.map do |famille, liste|
-        [famille, "#{famille} : souscrit : #{souscrit(souscriptions, famille)}\n#{declare(liste)}"]
+      declarations.group_by { it[:famille] }.map do |famille, liste|
+        [famille, souscrit_et_endommage([souscrit(souscriptions, famille)], endommage(liste))]
       end
     end
 
@@ -87,12 +79,11 @@ module Catanat
       end
     end
 
-    # « Déclaré : Bio (2000 m²) : tomate (1200 m²), concombre (800 m²) », une
-    # ligne par mode, la même culture déclarée deux fois étant additionnée.
-    def declare(cultures)
+    # Une ligne par mode, « Bio (2000 m²) : tomate (1200 m²), concombre (800 m²) »,
+    # la même culture déclarée deux fois étant additionnée.
+    def endommage(cultures)
       par_mode = cultures.group_by { it[:mode] }
-      modes = MODES.filter_map { |mode| par_mode[mode] && mode_declare(mode, par_mode[mode]) }
-      "Déclaré : #{modes.join("\n#{ALIGNEMENT}")}"
+      MODES.filter_map { |mode| par_mode[mode] && mode_declare(mode, par_mode[mode]) }
     end
 
     def mode_declare(mode, cultures)
@@ -133,12 +124,6 @@ module Catanat
         return ''
       end
       option_equivalente(column.string_value.to_s, @params[:familles])
-    end
-
-    def ecrit_surfaces(cultures)
-      total = cultures.sum { it[:surface] }
-      bio = cultures.select { it[:mode] == 'Bio' }.sum { it[:surface] }
-      SetAnnotationValue.set_value(@dossier, @demarche.instructeur, @params[:champ_surfaces], "#{total} m² dont #{bio} m² en bio")
     end
   end
 end

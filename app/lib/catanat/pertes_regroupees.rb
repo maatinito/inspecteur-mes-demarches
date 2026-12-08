@@ -13,6 +13,7 @@ module Catanat
   # écritures complémentaires (en appelant `ecrit_lignes`).
   class PertesRegroupees < FieldChecker
     include EcritureBloc
+    include SouscritDeclare
 
     def process(demarche, dossier)
       super

@@ -78,17 +78,22 @@ RSpec.describe Catanat::EquipementsSinistres do
   end
 
   it 'puts the subscribed elements of the category next to the declared ones' do
-    ecrit?(0, 'Souscrit et déclaré', <<~TEXTE.chomp)
-      #{irrigation} : souscrit : pompe / P1 (2010) – valeur à neuf 300000 F ; goutte à goutte
-      Déclaré : pompe (P2) – 100000 F
-                tuyaux – 50000 F
+    ecrit?(0, 'Souscrit et déclaré Équipements et bâtiments', <<~TEXTE.chomp)
+      Souscrit :
+       - pompe / P1 (2010) – valeur à neuf 300000 F
+       - goutte à goutte
+      Endommagé :
+       - pompe (P2) – 100000 F
+       - tuyaux – 50000 F
     TEXTE
   end
 
   it 'says so when nothing of the category was subscribed' do
-    ecrit?(1, 'Souscrit et déclaré', <<~TEXTE.chomp)
-      #{serres} : souscrit : aucun élément de cette catégorie
-      Déclaré : serre tunnel – 800000 F
+    ecrit?(1, 'Souscrit et déclaré Équipements et bâtiments', <<~TEXTE.chomp)
+      Souscrit :
+       - aucun élément de cette catégorie
+      Endommagé :
+       - serre tunnel – 800000 F
     TEXTE
   end
 
