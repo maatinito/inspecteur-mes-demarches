@@ -81,10 +81,10 @@ RSpec.describe Catanat::EquipementsSinistres do # rubocop:disable Metrics/BlockL
 
   it 'puts the subscribed elements of the category next to the declared ones' do
     ecrit?(0, 'Souscrit et déclaré Équipements et bâtiments', <<~TEXTE.chomp)
-      Souscrit :
+      **** Souscrit : ****
        - pompe / P1 (2010) – valeur à neuf 300000 F
        - goutte à goutte
-      Endommagé :
+      **** Endommagé : ****
        - pompe (P2) – 100000 F
        - tuyaux – 50000 F
     TEXTE
@@ -92,9 +92,9 @@ RSpec.describe Catanat::EquipementsSinistres do # rubocop:disable Metrics/BlockL
 
   it 'says so when nothing of the category was subscribed' do
     ecrit?(1, 'Souscrit et déclaré Équipements et bâtiments', <<~TEXTE.chomp)
-      Souscrit :
+      **** Souscrit : ****
        - aucun élément de cette catégorie
-      Endommagé :
+      **** Endommagé : ****
        - serre tunnel – 800000 F
     TEXTE
   end

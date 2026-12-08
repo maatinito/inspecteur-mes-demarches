@@ -76,9 +76,9 @@ RSpec.describe Catanat::CulturesSinistrees do
 
   it 'sums up the subscription and lists the declared cultures by mode, bio first' do
     ecrit?(0, 'Souscrit et déclaré Cultures', <<~TEXTE.chomp)
-      Souscrit :
+      **** Souscrit : ****
        - 5000 m² au total, dont 2500 m² en bio
-      Endommagé :
+      **** Endommagé : ****
        - Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
        - Non bio (1500 m²) : patate (1500 m²)
     TEXTE
@@ -86,9 +86,9 @@ RSpec.describe Catanat::CulturesSinistrees do
 
   it 'says so when the family was not subscribed' do
     ecrit?(1, 'Souscrit et déclaré Cultures', <<~TEXTE.chomp)
-      Souscrit :
+      **** Souscrit : ****
        - aucune culture de cette famille
-      Endommagé :
+      **** Endommagé : ****
        - Non bio (100 m²) : vanille (100 m²)
     TEXTE
   end
@@ -97,7 +97,7 @@ RSpec.describe Catanat::CulturesSinistrees do
     let(:souscrits) { [souscrit('Vanille', 'vanille, vanille de tahiti')] }
 
     it 'shows the subscribed cultures as they are' do
-      ecrit?(1, 'Souscrit et déclaré Cultures', start_with("Souscrit :\n - vanille, vanille de tahiti\nEndommagé :\n"))
+      ecrit?(1, 'Souscrit et déclaré Cultures', start_with("**** Souscrit : ****\n - vanille, vanille de tahiti\n**** Endommagé : ****\n"))
     end
   end
 

@@ -63,23 +63,23 @@ RSpec.describe Catanat::ElevagesSinistres do
 
   it 'sums up the subscribed animals of the type, however spelled, then the damaged ones by mode, bio first' do
     ecrit?(0, 'Souscrit et déclaré Élevage', <<~TEXTE.chomp)
-      Souscrit :
+      **** Souscrit : ****
        - 154 animaux, dont 154 en bio
-      Endommagé :
+      **** Endommagé : ****
        - Bio : 10 animaux
        - Non bio : 5 animaux
     TEXTE
   end
 
   it 'says so when the type was not subscribed' do
-    ecrit?(1, 'Souscrit et déclaré Élevage', "Souscrit :\n - aucun élevage de ce type\nEndommagé :\n - Non bio : 2 animaux")
+    ecrit?(1, 'Souscrit et déclaré Élevage', "**** Souscrit : ****\n - aucun élevage de ce type\n**** Endommagé : ****\n - Non bio : 2 animaux")
   end
 
   context 'with a single animal' do
     let(:pertes) { [perte('Porcs reproducteurs', 1)] }
 
     it 'writes animal in the singular' do
-      ecrit?(0, 'Souscrit et déclaré Élevage', "Souscrit :\n - 18 animaux, dont 0 en bio\nEndommagé :\n - Non bio : 1 animal")
+      ecrit?(0, 'Souscrit et déclaré Élevage', "**** Souscrit : ****\n - 18 animaux, dont 0 en bio\n**** Endommagé : ****\n - Non bio : 1 animal")
     end
   end
 
@@ -87,7 +87,7 @@ RSpec.describe Catanat::ElevagesSinistres do
     let(:params) { { champ: 'Élevage sinistré', bloc_destination: 'Élevages indemnisés' } }
 
     it 'shows nothing subscribed' do
-      ecrit?(0, 'Souscrit et déclaré Élevage', start_with("Souscrit :\n - aucun élevage de ce type\n"))
+      ecrit?(0, 'Souscrit et déclaré Élevage', start_with("**** Souscrit : ****\n - aucun élevage de ce type\n"))
     end
   end
 

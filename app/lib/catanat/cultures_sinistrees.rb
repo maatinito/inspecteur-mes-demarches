@@ -11,9 +11,9 @@ module Catanat
   # qui est déclaré sinistré, par mode (la famille, déjà dans la colonne voisine,
   # n'est pas répétée) :
   #
-  #   Souscrit :
+  #   **** Souscrit : ****
   #    - 5000 m² au total, dont 2500 m² en bio
-  #   Endommagé :
+  #   **** Endommagé : ****
   #    - Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
   #    - Non bio (1500 m²) : patate (1500 m²)
   #
@@ -39,7 +39,7 @@ module Catanat
     CULTURE_SOUSCRITE = /(?<culture>.+?) \((?<surface>\d+) m²(?: (?<mode>[^)]*))?\)(?:, |\z)/
 
     def version
-      super + 7
+      super + 8
     end
 
     def required_fields

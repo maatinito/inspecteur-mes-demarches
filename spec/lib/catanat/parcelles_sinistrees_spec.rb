@@ -62,10 +62,10 @@ RSpec.describe Catanat::ParcellesSinistrees do
 
   it 'lists the subscribed parcels and surface, then the damaged parcels and surfaces' do
     ecrit?(<<~TEXTE.chomp)
-      Souscrit :
+      **** Souscrit : ****
        - Parcelle A2218 (HIVA OA) - 1496 m² - Hiva Oa - ATUONA
        - Surface cultivée : 350 m² dont 0 m² en bio
-      Endommagé :
+      **** Endommagé : ****
        - Parcelle RH30 (MOOREA MAIAO) - 14411 m² - Moorea - HAAPITI
        - Surfaces endommagées : 1865 m² dont 100 m² en bio
     TEXTE
@@ -77,7 +77,7 @@ RSpec.describe Catanat::ParcellesSinistrees do
     let(:surface) { nil }
 
     it 'says so' do
-      ecrit?(start_with("Souscrit :\n - aucune parcelle souscrite\nEndommagé :\n"))
+      ecrit?(start_with("**** Souscrit : ****\n - aucune parcelle souscrite\n**** Endommagé : ****\n"))
     end
   end
 
@@ -85,7 +85,7 @@ RSpec.describe Catanat::ParcellesSinistrees do
     let(:zones) { [] }
 
     it 'says so, keeping the damaged surfaces' do
-      ecrit?(end_with("Endommagé :\n - aucune parcelle sélectionnée sur la carte\n - Surfaces endommagées : 1865 m² dont 100 m² en bio"))
+      ecrit?(end_with("**** Endommagé : ****\n - aucune parcelle sélectionnée sur la carte\n - Surfaces endommagées : 1865 m² dont 100 m² en bio"))
     end
   end
 
@@ -93,7 +93,7 @@ RSpec.describe Catanat::ParcellesSinistrees do
     let(:cultures) { [] }
 
     it 'omits the damaged surfaces' do
-      ecrit?(end_with("Endommagé :\n - Parcelle RH30 (MOOREA MAIAO) - 14411 m² - Moorea - HAAPITI"))
+      ecrit?(end_with("**** Endommagé : ****\n - Parcelle RH30 (MOOREA MAIAO) - 14411 m² - Moorea - HAAPITI"))
     end
   end
 
@@ -101,7 +101,7 @@ RSpec.describe Catanat::ParcellesSinistrees do
     let(:params) { { champ: 'Parcelle(s) sinistrée(s)', champ_destination: 'Souscrit et déclaré Parcelles' } }
 
     it 'writes the parcel titles and nothing subscribed' do
-      ecrit?("Souscrit :\n - aucune parcelle souscrite\nEndommagé :\n - Parcelle RH30 (MOOREA MAIAO)")
+      ecrit?("**** Souscrit : ****\n - aucune parcelle souscrite\n**** Endommagé : ****\n - Parcelle RH30 (MOOREA MAIAO)")
     end
   end
 

@@ -7,9 +7,9 @@ module Catanat
   # texte qui met côte à côte les animaux souscrits dans l'inscription (3335)
   # pour ce type et les animaux perdus, par mode :
   #
-  #   Souscrit :
+  #   **** Souscrit : ****
   #    - 154 animaux, dont 154 en bio
-  #   Endommagé :
+  #   **** Endommagé : ****
   #    - Bio : 10 animaux
   #    - Non bio : 5 animaux
   #
@@ -27,7 +27,7 @@ module Catanat
     MODES = { 'Bio' => true, 'Non bio' => false }.freeze
 
     def version
-      super + 2
+      super + 3
     end
 
     def required_fields

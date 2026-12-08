@@ -5,9 +5,9 @@ module Catanat
   # CATANAT (3893) : les ruches souscrites dans l'inscription (3335) liée,
   # puis les ruches et ruchettes perdues.
   #
-  #   Souscrit :
+  #   **** Souscrit : ****
   #    - 52 ruches
-  #   Endommagé :
+  #   **** Endommagé : ****
   #    - 5 ruches et ruchettes avec colonies (bio)
   #
   # Une tâche plutôt qu'un set_field : le gabarit ternaire de set_field prend
@@ -23,7 +23,7 @@ module Catanat
     include SouscritDeclare
 
     def version
-      super + 1
+      super + 2
     end
 
     def required_fields

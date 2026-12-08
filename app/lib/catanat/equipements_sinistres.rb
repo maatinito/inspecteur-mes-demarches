@@ -9,9 +9,9 @@ module Catanat
   # éléments souscrits dans l'inscription (3335) et les éléments déclarés de la
   # catégorie (la catégorie, déjà dans la colonne voisine, n'est pas répétée) :
   #
-  #   Souscrit :
+  #   **** Souscrit : ****
   #    - pompe / P1 (2010) – valeur à neuf 300000 F
-  #   Endommagé :
+  #   **** Endommagé : ****
   #    - pompe (P2) – 100000 F
   #    - tuyaux – 50000 F
   #
@@ -33,7 +33,7 @@ module Catanat
     RETENUS = ['Montant retenu (F)'].freeze
 
     def version
-      super + 5
+      super + 6
     end
 
     def required_fields

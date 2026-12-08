@@ -31,7 +31,7 @@ RSpec.describe Catanat::ApicultureSinistree do
   end
 
   it 'writes the subscribed hives then the lost ones, organic' do
-    ecrit?("Souscrit :\n - 52 ruches\nEndommagé :\n - 5 ruches et ruchettes avec colonies (bio)")
+    ecrit?("**** Souscrit : ****\n - 52 ruches\n**** Endommagé : ****\n - 5 ruches et ruchettes avec colonies (bio)")
     expect(controle.dossier_updated?).to be true
   end
 
@@ -39,7 +39,7 @@ RSpec.describe Catanat::ApicultureSinistree do
     let(:bio) { false }
 
     it 'omits (bio)' do
-      ecrit?(end_with("Endommagé :\n - 5 ruches et ruchettes avec colonies"))
+      ecrit?(end_with("**** Endommagé : ****\n - 5 ruches et ruchettes avec colonies"))
     end
   end
 
@@ -47,7 +47,7 @@ RSpec.describe Catanat::ApicultureSinistree do
     let(:souscrites) { nil }
 
     it 'says so' do
-      ecrit?(start_with("Souscrit :\n - aucune ruche souscrite\n"))
+      ecrit?(start_with("**** Souscrit : ****\n - aucune ruche souscrite\n"))
     end
   end
 
@@ -55,7 +55,7 @@ RSpec.describe Catanat::ApicultureSinistree do
     let(:perdues) { nil }
 
     it 'says so' do
-      ecrit?(end_with("Endommagé :\n - aucune ruche déclarée"))
+      ecrit?(end_with("**** Endommagé : ****\n - aucune ruche déclarée"))
     end
   end
 

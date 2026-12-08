@@ -6,10 +6,10 @@ module Catanat
   # (3335) liée, puis les parcelles sinistrées sélectionnées sur la carte Te
   # Fenua et le total des surfaces détruites déclarées par culture.
   #
-  #   Souscrit :
+  #   **** Souscrit : ****
   #    - Parcelle A2218 (HIVA OA) - 1496 m² - Hiva Oa - ATUONA
   #    - Surface cultivée : 350 m² dont 0 m² en bio
-  #   Endommagé :
+  #   **** Endommagé : ****
   #    - Parcelle RH26 (MOOREA-MAIAO) - 7203 m² - Moorea - HAAPITI
   #    - Surfaces endommagées : 1865 m² dont 100 m² en bio
   #
@@ -26,7 +26,7 @@ module Catanat
     include SouscritDeclare
 
     def version
-      super + 1
+      super + 2
     end
 
     def required_fields
