@@ -48,4 +48,44 @@ RSpec.describe Publipostage do
       end
     end
   end
+
+  context 'when the dossier data did not change since the last publipost' do
+    let(:generated_path) { "tmp/publipost/publipostage #{dossier_nb}.docx" }
+    let(:controle) { FactoryBot.build :publipostage, :docx, :store_to_field }
+    let(:second_run) { FactoryBot.build :publipostage, :docx, :store_to_field }
+    let(:annotation) { double('annotation', label: 'publipostage', files:) }
+
+    before do
+      DossierData.find_by_folder_and_label(dossier_nb, "publipostage #{dossier_nb}")&.destroy
+      allow(VerificationService).to receive(:file_manager).and_return(Tools::DiskFileManager.new('spec/fixtures'))
+      allow(SetAnnotationValue).to receive(:set_piece_justificative_on_annotation)
+      [controle, second_run].each do |task|
+        allow(task).to receive(:delete)
+        allow(task).to receive(:instructeur_id_for).and_return(1)
+        allow(task).to receive(:dossier_annotations).and_return([annotation])
+      end
+      controle.process(demarche, dossier)
+    end
+    after { FileUtils.rm_f(generated_path) }
+
+    context 'and the target annotation still holds the document' do
+      let(:files) { [double('file')] }
+
+      it 'does not generate it again', vcr: { cassette_name: 'publipostage-1' } do
+        second_run.process(demarche, dossier)
+
+        expect(SetAnnotationValue).to have_received(:set_piece_justificative_on_annotation).once
+      end
+    end
+
+    context 'and the target annotation has been emptied' do
+      let(:files) { [] }
+
+      it 'generates the document again', vcr: { cassette_name: 'publipostage-1' } do
+        second_run.process(demarche, dossier)
+
+        expect(SetAnnotationValue).to have_received(:set_piece_justificative_on_annotation).twice
+      end
+    end
+  end
 end

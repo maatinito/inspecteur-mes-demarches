@@ -59,7 +59,7 @@ class Publipostage < FieldChecker
       compute_dynamic_fields(row, fields)
       @template = instanciate(@template_pattern)
 
-      next if same_document(fields)
+      next if same_document(fields) && !cible_videe?(row, dossier_cible)
 
       # Ajouter les variables volatiles après la vérification same_document
       add_volatile_fields(fields)
@@ -111,6 +111,15 @@ class Publipostage < FieldChecker
       send_document(demarche, dossier_cible, annotation, file, batch_number)
     end
     save_posted
+  end
+
+  # Les données du dossier n'ont pas changé, mais l'agent a retiré le document de
+  # l'annotation cible (effacement par erreur) : sans cette vérification, il n'a
+  # plus aucun moyen d'en obtenir un nouveau.
+  def cible_videe?(row, dossier_cible)
+    cible = (dossier_fields(row, @champ_cible, warn_if_empty: false) if @champ_source.present?).presence ||
+            dossier_annotations(dossier_cible, @champ_cible, warn_if_empty: false)
+    cible&.first.respond_to?(:files) && cible.first.files.blank?
   end
 
   def trigger_field_set(row)
