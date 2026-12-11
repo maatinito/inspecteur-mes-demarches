@@ -400,7 +400,31 @@ module Admin
       # L'accès au controller est déjà restreint aux admins via require_admin!.
       # Les admins doivent voir toutes les démarches (sysadmin = opérateur
       # technique, pas instructeur métier), donc pas de scoping demarches_users.
-      @demarche = Demarche.find(params[:demarche_demarche_id])
+      @demarche = Demarche.find_by(id: params[:demarche_demarche_id]) || creer_demarche_inconnue
+    end
+
+    # Une démarche que le robot n'a jamais inspectée (absente de toute
+    # configuration de cette instance) n'a pas de ligne en base. On la crée à
+    # la volée depuis Mes-Démarches pour pouvoir préparer son schéma avant
+    # d'écrire la configuration. `checked_at` à EPOCH : la première inspection
+    # reprendra tous les dossiers ; configuration et instructeur seront
+    # renseignés par le robot à ce moment-là.
+    def creer_demarche_inconnue
+      numero = Integer(params[:demarche_demarche_id], exception: false)
+      gql_demarche = numero && demarche_mes_demarches(numero)
+      raise ActiveRecord::RecordNotFound, "Démarche #{params[:demarche_demarche_id]} introuvable sur Mes-Démarches" if gql_demarche.nil?
+
+      Demarche.create_or_find_by!(id: numero) do |d|
+        d.libelle = gql_demarche.title
+        d.checked_at = DossierActions::EPOCH
+      end
+    end
+
+    def demarche_mes_demarches(numero)
+      DemarcheActions.get_graphql_demarche(numero)
+    rescue StandardError => e
+      Rails.logger.info("Schema builder : démarche #{numero} inaccessible — #{e.message}")
+      nil
     end
 
     def target_selection_params

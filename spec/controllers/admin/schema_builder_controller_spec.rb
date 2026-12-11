@@ -29,9 +29,32 @@ RSpec.describe Admin::SchemaBuilderController, type: :controller do
       expect(controller.instance_variable_get(:@schema_targets)).to eq([])
     end
 
-    it "404 si la démarche n'existe pas" do
-      expect { get :show, params: { demarche_demarche_id: 99_999 } }
-        .to raise_error(ActiveRecord::RecordNotFound)
+    context "quand le robot n'a jamais inspecté la démarche" do
+      it 'crée la ligne à la volée depuis Mes-Démarches' do
+        allow(DemarcheActions).to receive(:get_graphql_demarche).with(99_999)
+                                                                .and_return(double(number: 99_999, title: 'Démarche neuve'))
+
+        expect { get :show, params: { demarche_demarche_id: 99_999 } }.to change(Demarche, :count).by(1)
+
+        expect(response).to have_http_status(:ok)
+        expect(Demarche.find(99_999)).to have_attributes(libelle: 'Démarche neuve', checked_at: DossierActions::EPOCH,
+                                                         configuration: nil)
+      end
+
+      it '404 si Mes-Démarches ne connaît pas la démarche' do
+        allow(DemarcheActions).to receive(:get_graphql_demarche).and_raise(StandardError, 'Demarche not found')
+
+        expect { get :show, params: { demarche_demarche_id: 99_999 } }
+          .to raise_error(ActiveRecord::RecordNotFound)
+        expect(Demarche.exists?(99_999)).to be(false)
+      end
+
+      it "404 sans appel à Mes-Démarches si l'identifiant n'est pas un numéro" do
+        expect(DemarcheActions).not_to receive(:get_graphql_demarche)
+
+        expect { get :show, params: { demarche_demarche_id: 'abc' } }
+          .to raise_error(ActiveRecord::RecordNotFound)
+      end
     end
   end
 
