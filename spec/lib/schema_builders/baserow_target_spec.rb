@@ -2,6 +2,7 @@
 
 require 'rails_helper'
 
+# rubocop:disable Metrics/BlockLength
 RSpec.describe SchemaBuilders::BaserowTarget do
   let(:client) { instance_double(Baserow::StructureClient) }
   let(:target) { described_class.new(client: client) }
@@ -63,6 +64,32 @@ RSpec.describe SchemaBuilders::BaserowTarget do
                              { name: 'B', type: 'number' }
                            ])
     end
+
+    it "conserve les options existantes avec leur id et n'ajoute que les nouvelles" do
+      existant = { 'id' => 1, 'name' => 'Statut', 'type' => 'single_select',
+                   'select_options' => [{ 'id' => 11, 'value' => 'accepte', 'color' => 'green', 'order' => 0 },
+                                        { 'id' => 12, 'value' => 'ancienne', 'color' => 'red', 'order' => 1 }] }
+      expect(client).to receive(:get_field_by_name).with(100, 'Statut').and_return(existant)
+      expect(client).to receive(:update_field).with(1, {
+                                                      name: 'Statut', type: 'single_select',
+                                                      select_options: [
+                                                        { 'id' => 11, 'value' => 'accepte', 'color' => 'green' },
+                                                        { 'id' => 12, 'value' => 'ancienne', 'color' => 'red' },
+                                                        { value: 'refuse', color: 'blue' }
+                                                      ]
+                                                    })
+
+      target.update_fields(100, [{ name: 'Statut', type: 'single_select',
+                                   select_options: [{ value: 'accepte', color: 'yellow' }, { value: 'refuse', color: 'blue' }] }])
+    end
+
+    it "envoie les options telles quelles quand la colonne existante n'en a pas" do
+      expect(client).to receive(:get_field_by_name).with(100, 'Motif').and_return({ 'id' => 2, 'name' => 'Motif', 'type' => 'text' })
+      champ = { name: 'Motif', type: 'single_select', select_options: [{ value: 'a', color: 'blue' }] }
+      expect(client).to receive(:update_field).with(2, champ)
+
+      target.update_fields(100, [champ])
+    end
   end
 
   describe '#table_exists?' do
@@ -118,3 +145,4 @@ RSpec.describe SchemaBuilders::BaserowTarget do
     end
   end
 end
+# rubocop:enable Metrics/BlockLength

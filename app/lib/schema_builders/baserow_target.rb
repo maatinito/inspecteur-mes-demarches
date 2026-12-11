@@ -57,11 +57,25 @@ module SchemaBuilders
         name = field_data[:name] || field_data['name']
         existing = @client.get_field_by_name(table_id, name) if name
         if existing
-          @client.update_field(existing['id'], field_data)
+          @client.update_field(existing['id'], conserver_options_existantes(field_data, existing))
         else
           @client.create_field(table_id, field_data)
         end
       end
+    end
+
+    # Baserow remplace toute option envoyée sans `id` : il supprime l'ancienne et VIDE les
+    # cellules qui la portaient (table 1052, 10/12/2026 : « Statut » de 460 lignes). On renvoie
+    # donc les options existantes avec leur id, suivies des seules options nouvelles ; une
+    # option disparue de la démarche est conservée, des lignes peuvent encore la porter.
+    def conserver_options_existantes(field_data, existing)
+      cle = [:select_options, 'select_options'].find { |k| field_data.key?(k) }
+      existantes = existing['select_options']
+      return field_data if cle.nil? || existantes.blank?
+
+      valeurs = existantes.to_set { |o| o['value'] }
+      nouvelles = Array(field_data[cle]).reject { |o| valeurs.include?(o[:value] || o['value']) }
+      field_data.merge(cle => existantes.map { |o| o.slice('id', 'value', 'color') } + nouvelles)
     end
 
     def table_exists?(application_id, name)
