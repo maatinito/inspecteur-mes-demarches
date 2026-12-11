@@ -16,6 +16,10 @@ module Catanat
   #   **** Endommagé : ****
   #    - Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
   #    - Non bio (1500 m²) : patate (1500 m²)
+  #    - Dégâts tomate : plants couchés ; fruits tombés
+  #
+  # La description des dégâts saisie par l'usager sur chaque ligne suit, une
+  # ligne par culture qui en a une.
   #
   # Les m² retenus (bio, non bio) saisis par l'instructeur et les formules du
   # barème et du plafond, calculées sur la ligne de la famille, ne sont pas
@@ -39,7 +43,7 @@ module Catanat
     CULTURE_SOUSCRITE = /(?<culture>.+?) \((?<surface>\d+) m²(?: (?<mode>[^)]*))?\)(?:, |\z)/
 
     def version
-      super + 8
+      super + 9
     end
 
     def required_fields
@@ -47,7 +51,7 @@ module Catanat
     end
 
     def authorized_fields
-      super + %i[champ_culture champ_bio champ_surface familles champ_souscrit]
+      super + %i[champ_culture champ_bio champ_surface champ_degats familles champ_souscrit]
     end
 
     private
@@ -64,6 +68,7 @@ module Catanat
     def champ_culture = @params[:champ_culture] || 'Culture'
     def champ_bio = @params[:champ_bio] || 'Culture bio ?'
     def champ_surface = @params[:champ_surface] || 'Surface détruite (m²)'
+    def champ_degats = @params[:champ_degats] || 'Description des dégâts'
 
     def declarations
       lignes_du_bloc(@params[:champ]).filter_map do |row|
@@ -74,7 +79,8 @@ module Catanat
           culture: culture.string_value,
           famille: famille(culture),
           mode: champ(row, champ_bio)&.checked ? 'Bio' : 'Non bio',
-          surface: champ(row, champ_surface)&.int_value.to_i
+          surface: champ(row, champ_surface)&.int_value.to_i,
+          degats: valeur(row, champ_degats)
         }
       end
     end
@@ -83,7 +89,8 @@ module Catanat
     # la même culture déclarée deux fois étant additionnée.
     def endommage(cultures)
       par_mode = cultures.group_by { it[:mode] }
-      MODES.filter_map { |mode| par_mode[mode] && mode_declare(mode, par_mode[mode]) }
+      MODES.filter_map { |mode| par_mode[mode] && mode_declare(mode, par_mode[mode]) } +
+        cultures.group_by { it[:culture] }.filter_map { |culture, liste| textes_usager("Dégâts #{culture}", liste.pluck(:degats)) }
     end
 
     def mode_declare(mode, cultures)

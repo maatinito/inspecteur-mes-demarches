@@ -13,12 +13,13 @@ RSpec.describe Catanat::CulturesSinistrees do
     double('Column', id: Base64.encode64("Column-type_de_champ/200274-$.referentiel.data.row.#{name}"), string_value: value)
   end
 
-  def culture(nom, famille, surface, bio: false)
+  def culture(nom, famille, surface, bio: false, degats: nil)
     double('Row', champs: [
              double('Champ', label: 'Culture', __typename: 'DropDownListChamp', string_value: nom,
                              columns: [column('culture', nom), column('famille', famille)]),
              double('Champ', label: 'Culture bio ?', __typename: 'YesNoChamp', checked: bio),
-             double('Champ', label: 'Surface détruite (m²)', __typename: 'IntegerNumberChamp', int_value: surface)
+             double('Champ', label: 'Surface détruite (m²)', __typename: 'IntegerNumberChamp', int_value: surface),
+             double('Champ', label: 'Description des dégâts', __typename: 'TextChamp', value: degats)
            ])
   end
 
@@ -36,11 +37,11 @@ RSpec.describe Catanat::CulturesSinistrees do
   let(:maraichage) { 'Cultures maraîchères et horticoles' }
   let(:source) do
     double('Bloc', label: 'Culture sinistrée', __typename: 'RepetitionChamp', rows: [
-             culture('tomate', maraichage, 1000, bio: true),
-             culture('patate', maraichage, 1500),
+             culture('tomate', maraichage, 1000, bio: true, degats: 'plants couchés'),
+             culture('patate', maraichage, 1500, degats: "tubercules pourris,\n champ inondé"),
              culture('vanille', 'Vanille', 100),
              culture('concombre', maraichage, 800, bio: true),
-             culture('tomate', maraichage, 200, bio: true)
+             culture('tomate', maraichage, 200, bio: true, degats: 'fruits tombés')
            ])
   end
   let(:souscrits) do
@@ -74,13 +75,15 @@ RSpec.describe Catanat::CulturesSinistrees do
     expect(controle.dossier_updated?).to be true
   end
 
-  it 'sums up the subscription and lists the declared cultures by mode, bio first' do
+  it 'sums up the subscription, lists the declared cultures by mode, bio first, then the damage described by the user' do
     ecrit?(0, 'Souscrit et déclaré Cultures', <<~TEXTE.chomp)
       **** Souscrit : ****
        - 5000 m² au total, dont 2500 m² en bio
       **** Endommagé : ****
        - Bio (2000 m²) : tomate (1200 m²), concombre (800 m²)
        - Non bio (1500 m²) : patate (1500 m²)
+       - Dégâts tomate : plants couchés ; fruits tombés
+       - Dégâts patate : tubercules pourris, champ inondé
     TEXTE
   end
 

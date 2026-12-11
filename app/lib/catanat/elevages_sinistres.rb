@@ -12,6 +12,9 @@ module Catanat
   #   **** Endommagé : ****
   #    - Bio : 10 animaux
   #    - Non bio : 5 animaux
+  #    - Observations : enclos emporté ; animaux noyés
+  #
+  # Les observations saisies par l'usager sur les lignes du type suivent.
   #
   # Le souscrit vient de `champ_souscrit`, le bloc « Elevage » du dossier
   # d'inscription lié (Type d’élevage, Effectif, Bio) ; le type y est rapproché
@@ -27,7 +30,7 @@ module Catanat
     MODES = { 'Bio' => true, 'Non bio' => false }.freeze
 
     def version
-      super + 3
+      super + 4
     end
 
     def required_fields
@@ -35,7 +38,7 @@ module Catanat
     end
 
     def authorized_fields
-      super + %i[champ_type champ_bio champ_nombre champ_souscrit]
+      super + %i[champ_type champ_bio champ_nombre champ_observations champ_souscrit]
     end
 
     private
@@ -43,6 +46,7 @@ module Catanat
     def champ_type = @params[:champ_type] || "Type d'élevage"
     def champ_bio = @params[:champ_bio] || 'Élevage bio ?'
     def champ_nombre = @params[:champ_nombre] || "Nombre d'animaux perdus"
+    def champ_observations = @params[:champ_observations] || 'Observations'
 
     def lignes
       souscrits = elevages_souscrits
@@ -57,7 +61,8 @@ module Catanat
         type = champ(row, champ_type)
         next if type.nil? || champ_value(type).blank?
 
-        { type: champ_value(type), bio: champ(row, champ_bio)&.checked, nombre: champ(row, champ_nombre)&.int_value.to_i }
+        { type: champ_value(type), bio: champ(row, champ_bio)&.checked, nombre: champ(row, champ_nombre)&.int_value.to_i,
+          observations: valeur(row, champ_observations) }
       end
     end
 
@@ -78,9 +83,9 @@ module Catanat
 
     def endommage(pertes)
       MODES.filter_map do |mode, bio|
-        perdus = pertes.select { !!it[:bio] == bio }
+        perdus = pertes.select { bio ? it[:bio] : !it[:bio] }
         "#{mode} : #{animaux(perdus.sum { it[:nombre] })}" if perdus.any?
-      end
+      end + [textes_usager('Observations', pertes.pluck(:observations))].compact
     end
 
     def animaux(nombre) = "#{nombre} #{nombre == 1 ? 'animal' : 'animaux'}"

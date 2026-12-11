@@ -10,11 +10,12 @@ RSpec.describe Catanat::ElevagesSinistres do
   let(:demarche) { double('Demarche', instructeur: 'instructeur') }
   let(:chevres) { 'Chèvres bouclées' }
 
-  def perte(type, nombre, bio: false)
+  def perte(type, nombre, bio: false, observations: nil)
     double('Row', champs: [
              double('Champ', label: "Type d'élevage", __typename: 'DropDownListChamp', string_value: type, value: type),
              double('Champ', label: 'Élevage bio ?', __typename: 'YesNoChamp', checked: bio),
-             double('Champ', label: "Nombre d'animaux perdus", __typename: 'IntegerNumberChamp', int_value: nombre)
+             double('Champ', label: "Nombre d'animaux perdus", __typename: 'IntegerNumberChamp', int_value: nombre),
+             double('Champ', label: 'Observations', __typename: 'TextChamp', value: observations)
            ])
   end
 
@@ -27,7 +28,9 @@ RSpec.describe Catanat::ElevagesSinistres do
            ])
   end
 
-  let(:pertes) { [perte(chevres, 10, bio: true), perte('Bovins reproducteurs', 2), perte(chevres, 5)] }
+  let(:pertes) do
+    [perte(chevres, 10, bio: true, observations: 'enclos emporté'), perte('Bovins reproducteurs', 2), perte(chevres, 5, observations: ' noyées ')]
+  end
   let(:source) { double('Bloc', label: 'Élevage sinistré', __typename: 'RepetitionChamp', rows: pertes) }
   let(:souscrits) { [souscrit(chevres, 120, bio: true), souscrit('Chevres bouclees', 34, bio: true), souscrit('Porcs reproducteurs', 18)] }
   let(:inscription) { double('Dossier', champs: [], annotations: [double('Bloc', label: 'Elevage', __typename: 'RepetitionChamp', rows: souscrits)]) }
@@ -61,13 +64,14 @@ RSpec.describe Catanat::ElevagesSinistres do
     ecrit?(1, "Catégorie d'animaux", 'Bovins reproducteurs')
   end
 
-  it 'sums up the subscribed animals of the type, however spelled, then the damaged ones by mode, bio first' do
+  it 'sums up the subscribed animals of the type, however spelled, then the damaged ones by mode, bio first, and the observations of the user' do
     ecrit?(0, 'Souscrit et déclaré Élevage', <<~TEXTE.chomp)
       **** Souscrit : ****
        - 154 animaux, dont 154 en bio
       **** Endommagé : ****
        - Bio : 10 animaux
        - Non bio : 5 animaux
+       - Observations : enclos emporté ; noyées
     TEXTE
   end
 

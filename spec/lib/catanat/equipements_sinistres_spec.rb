@@ -25,7 +25,8 @@ RSpec.describe Catanat::EquipementsSinistres do # rubocop:disable Metrics/BlockL
 
   let(:materiels) do
     double('Bloc', label: 'Moyen matériel endommagé', __typename: 'RepetitionChamp', rows: [
-             element(irrigation, 100_000, 'Matériel agricole': 'pompe', 'Référence et caractéristique': 'P2'),
+             element(irrigation, 100_000, 'Matériel agricole': 'pompe', 'Référence et caractéristique': 'P2',
+                                          'Description des dégâts': "moteur noyé,\nà remplacer"),
              element(irrigation, 50_000, 'Matériel agricole': 'tuyaux', 'Référence et caractéristique': nil)
            ])
   end
@@ -79,14 +80,15 @@ RSpec.describe Catanat::EquipementsSinistres do # rubocop:disable Metrics/BlockL
     ecrit?(1, 'Montant déclaré (F)', '800000')
   end
 
-  it 'puts the subscribed elements of the category next to the declared ones' do
+  it 'puts the subscribed elements of the category next to the declared ones, with their quote and the damage described by the user' do
     ecrit?(0, 'Souscrit et déclaré Équipements et bâtiments', <<~TEXTE.chomp)
       **** Souscrit : ****
        - pompe / P1 (2010) – valeur à neuf 300000 F
        - goutte à goutte
       **** Endommagé : ****
-       - pompe (P2) – 100000 F
-       - tuyaux – 50000 F
+       - pompe (P2) – devis 100000 F
+         Dégâts : moteur noyé, à remplacer
+       - tuyaux – devis 50000 F
     TEXTE
   end
 
@@ -95,7 +97,7 @@ RSpec.describe Catanat::EquipementsSinistres do # rubocop:disable Metrics/BlockL
       **** Souscrit : ****
        - aucun élément de cette catégorie
       **** Endommagé : ****
-       - serre tunnel – 800000 F
+       - serre tunnel – devis 800000 F
     TEXTE
   end
 
