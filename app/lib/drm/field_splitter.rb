@@ -7,7 +7,9 @@ module Drm
     end
 
     UNKNOWN = 'Unknown'
-    SEPARATOR_REGEX = %r{\s*/\s*}
+    # Le séparateur est un « / » bordé d'au moins une espace. Un « / » collé des
+    # deux côtés appartient à la valeur : date (29/08/2025), numéro (270/131).
+    SEPARATOR_REGEX = %r{\s+/\s*|\s*/\s+}
 
     def initialize(params)
       super
