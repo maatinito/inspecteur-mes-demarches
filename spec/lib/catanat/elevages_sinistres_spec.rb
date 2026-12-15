@@ -38,7 +38,7 @@ RSpec.describe Catanat::ElevagesSinistres do
   let(:rows) do
     Array.new(2) do
       double('Row', champs: [*described_class::COLONNES, *described_class::RETENUS].map do |label|
-        entier = described_class::RETENUS.include?(label)
+        entier = described_class::RETENUS.include?(label) || label.start_with?('Animaux déclarés')
         double('Champ', id: SecureRandom.hex(4), label:, __typename: entier ? 'IntegerNumberChamp' : 'TextChamp', value: nil, int_value: nil)
       end)
     end
@@ -73,6 +73,13 @@ RSpec.describe Catanat::ElevagesSinistres do
        - Non bio : 5 animaux
        - Observations : enclos emporté ; noyées
     TEXTE
+  end
+
+  it 'writes the declared animals of the type, non organic then organic' do
+    ecrit?(0, 'Animaux déclarés non bio', 5)
+    ecrit?(0, 'Animaux déclarés bio', 10)
+    ecrit?(1, 'Animaux déclarés non bio', 2)
+    ecrit?(1, 'Animaux déclarés bio', 0)
   end
 
   it 'says so when the type was not subscribed' do

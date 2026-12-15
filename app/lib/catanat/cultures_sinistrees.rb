@@ -21,6 +21,10 @@ module Catanat
   # La description des dégâts saisie par l'usager sur chaque ligne suit, une
   # ligne par culture qui en a une.
   #
+  # Les surfaces déclarées de la famille sont aussi écrites en chiffres
+  # (« m² déclarés non bio », « m² déclarés bio ») : les formules de synthèse
+  # de la démarche les reprennent.
+  #
   # Les m² retenus (bio, non bio) saisis par l'instructeur et les formules du
   # barème et du plafond, calculées sur la ligne de la famille, ne sont pas
   # touchés.
@@ -36,14 +40,14 @@ module Catanat
   # à l'option qui ne diffère que par les accents ou la ponctuation.
   class CulturesSinistrees < PertesRegroupees
     REFERENTIEL_COLUMN_ID = /\.referentiel\.data\.row\.(\w+)\z/
-    COLONNES = ['Famille de cultures', 'Souscrit et déclaré Cultures'].freeze
+    COLONNES = ['Famille de cultures', 'Souscrit et déclaré Cultures', 'm² déclarés non bio', 'm² déclarés bio'].freeze
     RETENUS = ['m² retenus non bio', 'm² retenus bio'].freeze
     MODES = ['Bio', 'Non bio'].freeze
     # « tomate (2500 m² bio) », « pépinière maraichère, aromatique (1500 m² non bio) », « patate (1000 m²) »
     CULTURE_SOUSCRITE = /(?<culture>.+?) \((?<surface>\d+) m²(?: (?<mode>[^)]*))?\)(?:, |\z)/
 
     def version
-      super + 9
+      super + 10
     end
 
     def required_fields
@@ -61,7 +65,7 @@ module Catanat
     def lignes
       souscriptions = cultures_souscrites
       declarations.group_by { it[:famille] }.map do |famille, liste|
-        [famille, souscrit_et_endommage([souscrit(souscriptions, famille)], endommage(liste))]
+        [famille, souscrit_et_endommage([souscrit(souscriptions, famille)], endommage(liste)), *surfaces_declarees(liste)]
       end
     end
 
@@ -83,6 +87,11 @@ module Catanat
           degats: valeur(row, champ_degats)
         }
       end
+    end
+
+    # [non bio, bio]
+    def surfaces_declarees(cultures)
+      cultures.partition { it[:mode] == 'Non bio' }.map { |liste| liste.sum { it[:surface] } }
     end
 
     # Une ligne par mode, « Bio (2000 m²) : tomate (1200 m²), concombre (800 m²) »,

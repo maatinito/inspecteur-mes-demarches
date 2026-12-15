@@ -16,6 +16,10 @@ module Catanat
   #
   # Les observations saisies par l'usager sur les lignes du type suivent.
   #
+  # Les animaux déclarés du type sont aussi écrits en chiffres (« Animaux
+  # déclarés non bio », « Animaux déclarés bio ») : les formules de synthèse de
+  # la démarche les reprennent.
+  #
   # Le souscrit vient de `champ_souscrit`, le bloc « Elevage » du dossier
   # d'inscription lié (Type d’élevage, Effectif, Bio) ; le type y est rapproché
   # de celui de la déclaration en ignorant accents et ponctuation.
@@ -25,12 +29,12 @@ module Catanat
   # couvre entière. Les animaux retenus saisis par l'instructeur et les
   # formules ne sont pas touchés.
   class ElevagesSinistres < PertesRegroupees
-    COLONNES = ["Catégorie d'animaux", 'Souscrit et déclaré Élevage'].freeze
+    COLONNES = ["Catégorie d'animaux", 'Souscrit et déclaré Élevage', 'Animaux déclarés non bio', 'Animaux déclarés bio'].freeze
     RETENUS = ['Animaux retenus non bio', 'Animaux retenus bio'].freeze
     MODES = { 'Bio' => true, 'Non bio' => false }.freeze
 
     def version
-      super + 4
+      super + 5
     end
 
     def required_fields
@@ -52,7 +56,7 @@ module Catanat
       souscrits = elevages_souscrits
       pertes.group_by { it[:type] }.map do |type, liste|
         du_type = souscrits.select { option_equivalente(it[:type], [type]) == type }
-        [type, souscrit_et_endommage([souscrit(du_type)], endommage(liste))]
+        [type, souscrit_et_endommage([souscrit(du_type)], endommage(liste)), *animaux_declares(liste)]
       end
     end
 
@@ -86,6 +90,11 @@ module Catanat
         perdus = pertes.select { bio ? it[:bio] : !it[:bio] }
         "#{mode} : #{animaux(perdus.sum { it[:nombre] })}" if perdus.any?
       end + [textes_usager('Observations', pertes.pluck(:observations))].compact
+    end
+
+    # [non bio, bio]
+    def animaux_declares(pertes)
+      pertes.partition { !it[:bio] }.map { |liste| liste.sum { it[:nombre] } }
     end
 
     def animaux(nombre) = "#{nombre} #{nombre == 1 ? 'animal' : 'animaux'}"

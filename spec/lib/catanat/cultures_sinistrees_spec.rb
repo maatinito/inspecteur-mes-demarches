@@ -29,7 +29,7 @@ RSpec.describe Catanat::CulturesSinistrees do
 
   def ligne
     double('Row', champs: [*described_class::COLONNES, *described_class::RETENUS].map do |label|
-      entier = described_class::RETENUS.include?(label)
+      entier = described_class::RETENUS.include?(label) || label.start_with?('m² déclarés')
       double('Champ', id: SecureRandom.hex(4), label:, __typename: entier ? 'IntegerNumberChamp' : 'TextChamp', value: nil, int_value: nil)
     end)
   end
@@ -85,6 +85,13 @@ RSpec.describe Catanat::CulturesSinistrees do
        - Dégâts tomate : plants couchés ; fruits tombés
        - Dégâts patate : tubercules pourris, champ inondé
     TEXTE
+  end
+
+  it 'writes the declared surfaces of the family, non organic then organic' do
+    ecrit?(0, 'm² déclarés non bio', 1500)
+    ecrit?(0, 'm² déclarés bio', 2000)
+    ecrit?(1, 'm² déclarés non bio', 100)
+    ecrit?(1, 'm² déclarés bio', 0)
   end
 
   it 'says so when the family was not subscribed' do
