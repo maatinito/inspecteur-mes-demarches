@@ -5,7 +5,7 @@ require_relative 'mes_demarches_to_baserow/sync_coordinator'
 require_relative 'mes_demarches_to_baserow/data_extractor'
 require_relative 'mes_demarches_to_baserow/field_filter'
 require_relative 'mes_demarches_to_baserow/row_upserter'
-require_relative 'mes_demarches_to_baserow/mapping'
+require_relative 'mapping_colonnes'
 require_relative 'mes_demarches_to_baserow/avis_syncer'
 require_relative 'mes_demarches_to_baserow/avis_table_builder'
 
@@ -51,7 +51,7 @@ class BaserowSync < FieldChecker
       @errors << "Configuration 'options.repetable_blocks' invalide ou vide sur baserow_sync" if blocks.nil? || !blocks.is_a?(Array) || blocks.empty?
     end
 
-    @errors.concat(MesDemarchesToBaserow::Mapping.erreurs_de_config(@params[:mapping]).map { |erreur| "baserow_sync : #{erreur}" }) if @params.key?(:mapping)
+    @errors.concat(MappingColonnes.erreurs_de_config(@params[:mapping]).map { |erreur| "baserow_sync : #{erreur}" }) if @params.key?(:mapping)
 
     @coordinator = nil # Créer le coordinator à la demande pour réutiliser les caches
   end

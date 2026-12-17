@@ -31,7 +31,7 @@ module MesDemarchesToBaserow
     # `block_columns` : ->(libellé du bloc) { { nom de colonne => métadonnées } | nil },
     # fourni par le coordinateur pour remplir les sous-colonnes des champs
     # composites d'un bloc (appelé seulement si le bloc en contient).
-    # `mapping` : MesDemarchesToBaserow::Mapping ou nil. Déclaré, il rend l'extraction
+    # `mapping` : MappingColonnes ou nil. Déclaré, il rend l'extraction
     # exclusive : métadonnées système + colonnes du mapping, sans appariement par libellé.
     # `gabarit` : ->(String) { String }, instancie un gabarit du mapping pour le dossier courant.
     def initialize(field_metadata, options = {}, block_columns: nil, referentiel: :archive, mapping: nil, gabarit: nil)
@@ -193,7 +193,7 @@ module MesDemarchesToBaserow
     # Colonnes du mapping. Un champ connu de la démarche mais absent du dossier (masqué
     # par une condition, ajouté après le dépôt) vide la colonne ; un gabarit vide aussi.
     def extract_mapped(dossier)
-      champs = champs_par_stable_id(dossier.champs)
+      champs = MappingColonnes.index_par_stable_id(dossier.champs + dossier.annotations)
       @mapping.entrees.each_with_object({}) do |entree, data|
         if entree.gabarit
           data[entree.colonne] = @gabarit.call(entree.gabarit).presence
@@ -204,16 +204,6 @@ module MesDemarchesToBaserow
         end
       rescue *CHAMP_READ_ERRORS => e
         Rails.logger.warn("BaserowSync mapping: colonne #{entree.colonne} illisible, cellule laissée intacte — #{e.message}")
-      end
-    end
-
-    def champs_par_stable_id(champs)
-      champs.each_with_object({}) do |champ, index|
-        next if champ.__typename == 'RepetitionChamp' || ignored_champ?(champ)
-
-        index[Referentiel::ReferencePj.stable_id(champ)] = champ
-      rescue ArgumentError => e
-        Rails.logger.warn("BaserowSync mapping: champ #{champ.label} sans stable_id lisible, ignoré — #{e.message}")
       end
     end
 

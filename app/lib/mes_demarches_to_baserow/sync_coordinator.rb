@@ -17,6 +17,9 @@ module MesDemarchesToBaserow
 
     DEFAULT_OPTION_COLORS = %w[blue green red yellow orange purple pink light-blue light-green light-red].freeze
 
+    # Types de colonne où le bloc `mapping:` admet un gabarit ou une constante.
+    TYPES_GABARIT = %w[text long_text single_select email url].freeze
+
     attr_reader :demarche_number, :baserow_config, :options, :mode
 
     def initialize(demarche_number, baserow_config, options = {}, mapping: nil, gabarit: nil)
@@ -123,30 +126,11 @@ module MesDemarchesToBaserow
       @mode == :dlnuf
     end
 
-    # Mapping confronté à la table et aux révisions (brouillon ∪ publiée) de la démarche.
     # Construit une fois par passe : ses avertissements sont journalisés une fois.
     def construire_mapping(config)
-      revisions = revisions_demarche
-      mapping = Mapping.new(config, field_metadata: @main_field_metadata,
-                                    champs: descripteurs_par_stable_id(revisions, :champ_descriptors),
-                                    annotations: descripteurs_par_stable_id(revisions, :annotation_descriptors),
-                                    types: revisions.flat_map(&:champ_descriptors).to_h { |d| [Referentiel::ReferencePj.stable_id(d), d.__typename] })
-      mapping.avertissements.each { |message| Rails.logger.warn("BaserowSync mapping: démarche #{@demarche_number}, #{message}") }
-      mapping
-    end
-
-    def revisions_demarche
-      result = MesDemarches.query(MesDemarches::Queries::DemarcheRevision, variables: { demarche: @demarche_number })
-      demarche = result.data&.demarche
-      raise "BaserowSync mapping: démarche #{@demarche_number} illisible (#{result.errors&.messages})" unless demarche
-
-      [demarche.draft_revision, demarche.published_revision].compact
-    end
-
-    def descripteurs_par_stable_id(revisions, type)
-      revisions.flat_map(&type).to_h do |descripteur|
-        [Referentiel::ReferencePj.stable_id(descripteur), descripteur.label]
-      end
+      MappingColonnes.pour_demarche(config, @demarche_number,
+                                    colonnes: @main_field_metadata.transform_values { |meta| meta['type'] },
+                                    types_gabarit: TYPES_GABARIT, moteur: 'BaserowSync')
     end
 
     # Efface page après page les lignes d'un bloc liées à la ligne principale.

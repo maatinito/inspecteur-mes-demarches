@@ -2,20 +2,19 @@
 
 require 'rails_helper'
 
-RSpec.describe MesDemarchesToBaserow::Mapping do
-  let(:metadata) do
-    { 'Service' => { 'type' => 'single_select' }, 'Représentant nom' => { 'type' => 'text' },
-      'Statuts' => { 'type' => 'text', 'reference_pj' => true }, 'Début de mandat' => { 'type' => 'date' } }
-  end
+RSpec.describe MappingColonnes do
+  let(:colonnes) { { 'Service' => 'single_select', 'Représentant nom' => 'text', 'Statuts' => 'text', 'Début de mandat' => 'date' } }
   let(:champs) do
     { 140_066 => 'NOM Président(e)', 140_102 => 'Statuts en vigueur', 150_001 => 'Adresse postale',
       150_002 => 'Êtes-vous assujetti ?', 150_003 => 'N° Tahiti', 140_200 => 'Membres', 140_123 => 'Pièce d\'identité' }
   end
-  let(:types) { { 140_200 => 'RepetitionChampDescriptor', 140_123 => 'TitreIdentiteChampDescriptor' } }
-  let(:annotations) { { 160_000 => 'Montant accordé' } }
+  let(:types) do
+    { 140_200 => 'RepetitionChampDescriptor', 140_123 => 'TitreIdentiteChampDescriptor', 160_001 => 'RepetitionChampDescriptor' }
+  end
+  let(:annotations) { { 160_000 => 'Montant accordé', 160_001 => 'Versements' } }
 
   def mapping(config)
-    described_class.new(config, field_metadata: metadata, champs:, annotations:, types:)
+    described_class.new(config, colonnes:, types_gabarit: %w[text long_text single_select email url], champs:, annotations:, types:)
   end
 
   it 'retient un stable_id et une constante sur single_select' do
@@ -46,10 +45,16 @@ RSpec.describe MesDemarchesToBaserow::Mapping do
     expect(m.avertissements.first).to include('999')
   end
 
-  it 'ignore un stable_id d\'annotation privée' do
+  it 'retient un stable_id d\'annotation privée' do
     m = mapping('Représentant nom' => 160_000)
+    expect(m.entrees.map(&:stable_id)).to eq([160_000])
+    expect(m.avertissements).to be_empty
+  end
+
+  it 'ignore un bloc répétable en annotation' do
+    m = mapping('Représentant nom' => 160_001)
     expect(m.entrees).to be_empty
-    expect(m.avertissements.first).to include('annotation')
+    expect(m.avertissements.first).to include('RepetitionChampDescriptor')
   end
 
   it 'ignore un gabarit dont un libellé est inconnu' do

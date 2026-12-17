@@ -670,15 +670,17 @@ RSpec.describe MesDemarchesToBaserow::DataExtractor do
         'Adresse' => { 'type' => 'text', 'id' => 3 },
         'Statuts' => { 'type' => 'text', 'id' => 4, 'reference_pj' => true },
         'Début de mandat' => { 'type' => 'date', 'id' => 5 },
-        'Commune' => { 'type' => 'text', 'id' => 6 }
+        'Commune' => { 'type' => 'text', 'id' => 6 },
+        'Montant' => { 'type' => 'number', 'id' => 7 }
       }
     end
-    let(:entree) { MesDemarchesToBaserow::Mapping::Entree }
+    let(:entree) { MappingColonnes::Entree }
     let(:mapping) do
-      instance_double(MesDemarchesToBaserow::Mapping, entrees: [
+      instance_double(MappingColonnes, entrees: [
                         entree.new('Représentant nom', 140_066, nil),
                         entree.new('Statuts', 140_102, nil),
                         entree.new('Début de mandat', 140_070, nil),
+                        entree.new('Montant', 146_917, nil),
                         entree.new('Service', nil, 'DIREN'),
                         entree.new('Adresse', nil, '{Vide}')
                       ])
@@ -732,6 +734,13 @@ RSpec.describe MesDemarchesToBaserow::DataExtractor do
       data = extractor.extract_all(dossier_avec(nom, homonyme))[:main_table]
 
       expect(data).not_to have_key('Commune')
+    end
+
+    it 'écrit une annotation privée déclarée par stable_id' do
+      montant = champ('IntegerNumberChamp', 'Montant accordé', 146_917, int_value: 3_500_000)
+      dossier = double('Dossier', number: 42, champs: [nom], annotations: [montant])
+
+      expect(extractor.extract_all(dossier)[:main_table]['Montant']).to eq(3_500_000)
     end
 
     it 'écrit en DLNUF la référence d\'une pièce mappée, avec le stable_id source' do
