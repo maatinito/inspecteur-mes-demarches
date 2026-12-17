@@ -17,7 +17,7 @@
 - Ajouter `grist_sync` à une démarche ne relance rien. Modifier ensuite son `mapping:` relance toutes les tâches `when_ok` des dossiers déjà passés par cette synchro (la version d'une tâche dépend de ses paramètres). Arrêter donc le mapping d'une démarche (type de subvention, montant accordé) avant de la publier.
 - Premier contrôle en réel : après la reprise de la 4113 (un dossier, sans montant accordé), la cellule « Montant accordé » doit être vide, pas à 0.
 - Garde-fous non destructifs : entrée écartée, avertissement journalisé, rien de bloqué.
-- Ni courriel, ni téléphone, ni IBAN, ni pièce jointe dans la table `Demandes`.
+- Ni courriel, ni téléphone, ni IBAN, ni pièce jointe dans la table `SUBVENTIONS` (décision du 16/12/2026 : elle remplace `Demandes` partout dans ce plan ; étapes 1, 2, 4 et 5 de la tâche 5 faites).
 - La table de démo `SUBVENTIONS` n'est pas modifiée.
 - Avant chaque commit : `bundle exec rubocop -A <fichiers modifiés>` puis `bundle exec rake lint`.
 - L'arbre de travail contient des modifications étrangères au chantier : `git add` fichier par fichier, jamais `-A`.
@@ -228,7 +228,7 @@ demandes_grist: &demandes_grist
   etat_du_dossier: [en_construction, en_instruction, accepte, sans_suite, refuse]
   grist:
     doc_id: irYQodVUenjUA18Lb8P3my
-    table_id: Demandes
+    table_id: SUBVENTIONS
 ```
 
 Pas de `continuer_si_erreur` : l'erreur remonte, `VerificationService#apply_task` la limite à cette tâche et le dossier est repris plus tard. Ajouter en dernière position de `when_ok` une tâche `grist_sync` pour 3337, 3399, 3485, 4113, 4046, 3742, 4016 et 3238, avec les identifiants du tableau de la spec. Valeurs de « Démarche » : les noms de ce tableau, par exemple `Sport-Invest (3399)`. Valeurs de « Service » : Sport, DIREN, SPAJ, Santé, DSFE. « Type de subvention » = Fonctionnement pour 4016 et 3238 ; ne pas le déclarer pour 4046 et 3742. Ne pas déclarer « Coût total » pour 3337.

@@ -52,8 +52,11 @@ dossier.
 ## La table
 
 Document existant « Subventions », organisation `financeurs-pf` (`irYQodVUenjUA18Lb8P3my`), dans
-une **table neuve** `Demandes`. La table de démo `SUBVENTIONS` (23/07/2026) n'est ni réutilisée
-ni modifiée : 12 de ses 19 lignes portent un service fictif.
+la table de démo **`SUBVENTIONS`**, adaptée le 16/12/2026 pour garder les vues et graphiques de
+Christian (une table neuve `Demandes` avait d'abord été créée, puis supprimée). Les 19 lignes de
+démo et les colonnes inutilisées ont été effacées, après sauvegarde du document dans
+`storage/sauvegardes/` (hors Git). S'y ajoutent Forme juridique, Libellé NAF et la formule `A`.
+Les vues affichent « Montant attribué » ; « Montant accordé » n'y est pas montré.
 
 | Colonne | Type | Origine |
 |---|---|---|
@@ -112,7 +115,7 @@ affamé, le curseur étant partagé.
     etat_du_dossier: [en_construction, en_instruction, accepte, sans_suite, refuse]
     grist:
       doc_id: irYQodVUenjUA18Lb8P3my
-      table_id: Demandes
+      table_id: SUBVENTIONS
     mapping:
       Service: Sport
       Démarche: Sport-Invest (3399)
@@ -157,7 +160,7 @@ dossier n'est peut-être jamais repris.
 ## Mise en service
 
 1. Code livré, image de staging déployée, puis YAML publié (jamais l'inverse).
-2. Table `Demandes` créée, essai sur quelques dossiers de la 3399.
+2. Table `SUBVENTIONS` adaptée et Santé (4016) recopiée : fait le 16/12/2026, 61 dossiers.
 3. Reprise initiale des dossiers existants par la seule synchro Grist, sans reculer le curseur des
    démarches.
 4. Contrôle par démarche : nombre de lignes = nombre de dossiers, total des montants accordés
