@@ -70,7 +70,7 @@ ni modifiée : 12 de ses 19 lignes portent un service fictif.
 | Montant demandé | Entier | mapping |
 | Montant accordé | Entier | mapping, recopié tel que saisi par l'agent |
 | Montant attribué | Formule | « Montant accordé », vide si Statut = refuse ou sans_suite |
-| Année | Formule | année de (date de dépôt + 3 mois) : une demande déposée à partir du 1er octobre, heure de Tahiti, compte pour l'année suivante |
+| Année | Formule | année de (date de dépôt + 4 mois) : une demande déposée à partir du 1er septembre, heure de Tahiti, compte pour l'année suivante |
 | N° TAHITI entreprise | Formule | 6 premiers caractères du numéro TAHITI |
 
 Les métadonnées s'écrivent dès que la colonne existe : ne pas créer la colonne « Email usager »
@@ -182,7 +182,7 @@ dossier n'est peut-être jamais repris.
    fixer) est une règle de la table, posée dans Grist.
 3. Les totaux écartent seulement les dossiers refusés et classés sans suite. Un montant accordé sur
    un dossier encore en instruction compte.
-4. Une colonne « Année » permet de choisir les demandes d'une année donnée (date de dépôt + 3 mois).
+4. Une colonne « Année » permet de choisir les demandes d'une année donnée (date de dépôt + 4 mois).
 5. La Santé est lancée en premier ; le SPAJ et la DSFE attendent leurs réponses.
 6. « Montant octroyé en millions ? » ne sert qu'à écrire « de francs » ou « francs » dans les arrêtés :
    les montants sont déjà en francs.

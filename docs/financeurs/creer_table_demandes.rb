@@ -28,10 +28,10 @@ COLONNES = [
   ['Montant accordé', 'montant_accorde', 'Int']
 ].freeze
 
-# Une demande déposée à partir du 1er octobre (heure de Tahiti) compte pour l'année suivante.
+# Une demande déposée à partir du 1er septembre (heure de Tahiti) compte pour l'année suivante.
 FORMULES = [
   ['Montant attribué', 'montant_attribue', 'Int', 'None if $statut in ("refuse", "sans_suite") else $montant_accorde'],
-  ['Année', 'annee', 'Int', '$date_de_depot.year + (1 if $date_de_depot.month >= 10 else 0) if $date_de_depot else None'],
+  ['Année', 'annee', 'Int', '$date_de_depot.year + (1 if $date_de_depot.month >= 9 else 0) if $date_de_depot else None'],
   ['N° TAHITI entreprise', 'numero_tahiti_entreprise', 'Text', '($numero_tahiti or "")[:6]']
 ].freeze
 

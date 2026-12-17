@@ -216,7 +216,7 @@ Colonnes : « Montant accordé » (`Int`), « Type de subvention » (`Choice`), 
 | Intitulé du projet, Description du projet | `intitule_du_projet`, `description_du_projet` | Text |
 | Coût total, Montant demandé, Montant accordé | `cout_total`, `montant_demande`, `montant_accorde` | Int |
 | Montant attribué | `montant_attribue` | Int, formule `None if $statut in ("refuse", "sans_suite") else $montant_accorde` |
-| Année | `annee` | Int, formule `$date_de_depot.year + (1 if $date_de_depot.month >= 10 else 0) if $date_de_depot else None` |
+| Année | `annee` | Int, formule `$date_de_depot.year + (1 if $date_de_depot.month >= 9 else 0) if $date_de_depot else None` |
 | N° TAHITI entreprise | `numero_tahiti_entreprise` | Text, formule `($numero_tahiti or "")[:6]` |
 
 - [ ] **Step 2 : avec l'accord de Christian, créer la table**, puis relire ses colonnes par l'API : 18 colonnes, aucune « Email usager ».
