@@ -3,21 +3,25 @@
 class DossierActions
   EPOCH = Time.zone.parse('2000-01-01 00:00')
 
+  # Taille de page par défaut de l'API.
+  TAILLE_PAGE = 100
+
+  # Dossiers modifiés depuis `since`. L'API coupe une réponse trop longue (30 s) en rendant nuls
+  # les dossiers restants : la même page est alors redemandée en plus petit, pour n'en perdre aucun.
   def self.on_dossiers(demarche_id, since)
     cursor = nil
+    taille = TAILLE_PAGE
     loop do
-      response = MesDemarches.query(MesDemarches::Queries::DossiersModifies,
-                                    variables: {
-                                      demarche: demarche_id,
-                                      since: since.iso8601,
-                                      cursor:
-                                    })
-
-      unless (data = response.data)
-        raise StandardError, "La démarche #{demarche_id} est introuvable #{ENV.fetch('GRAPHQL_HOST', nil)}: #{response.errors.values.join(',')}"
+      response = page_de_dossiers(demarche_id, since, cursor, taille)
+      dossiers = response.data.demarche.dossiers
+      if delai_depasse?(response)
+        if taille > 1
+          taille /= 2
+          next
+        end
+        Rails.logger.error("Démarche #{demarche_id} : un dossier illisible dans le délai de l'API, après le curseur #{cursor.inspect}")
       end
 
-      dossiers = data.demarche.dossiers
       dossiers.nodes.each do |dossier|
         yield dossier if dossier.present?
       end
@@ -28,6 +32,20 @@ class DossierActions
       cursor = page_info.end_cursor
     end
   end
+
+  def self.page_de_dossiers(demarche_id, since, cursor, taille)
+    variables = { demarche: demarche_id, since: since.iso8601, cursor: }
+    variables[:first] = taille if taille < TAILLE_PAGE
+    response = MesDemarches.query(MesDemarches::Queries::DossiersModifies, variables:)
+    return response if response.data
+
+    raise StandardError, "La démarche #{demarche_id} est introuvable #{ENV.fetch('GRAPHQL_HOST', nil)}: #{response.errors.values.join(',')}"
+  end
+
+  def self.delai_depasse?(response)
+    Array(response.original_hash['errors']).any? { |erreur| erreur['message'].to_s.start_with?('Timeout') }
+  end
+  private_class_method :page_de_dossiers, :delai_depasse?
 
   # Numéros des dossiers supprimés ou en corbeille depuis `since` (deux flux GraphQL),
   # chacun rendu une seule fois.

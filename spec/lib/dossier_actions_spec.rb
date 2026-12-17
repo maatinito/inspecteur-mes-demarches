@@ -37,4 +37,57 @@ RSpec.describe DossierActions do
       expect { described_class.on_deleted_dossiers(1, since) { nil } }.to raise_error(StandardError, /introuvable/)
     end
   end
+
+  describe '.on_dossiers' do
+    # API simulée : `total` dossiers, délai dépassé au-delà de `capacite` dossiers par page.
+    # Les dossiers non rendus à temps sont nil, comme le fait Mes-Démarches.
+    def simuler_api(total:, capacite:, erreur: 'Timeout on File.contentType')
+      tailles = []
+      allow(MesDemarches).to receive(:query) do |_requete, variables:|
+        debut = variables[:cursor].to_i
+        taille = variables[:first] || 100
+        tailles << taille
+        numeros = ((debut + 1)..[debut + taille, total].min).to_a
+        coupe = numeros.size > capacite
+        noeuds = numeros.each_with_index.map { |n, i| coupe && i >= capacite ? nil : double("dossier #{n}", number: n, present?: true) }
+        page = double(has_next_page: numeros.last < total, end_cursor: numeros.last.to_s)
+        double(data: double(demarche: double(dossiers: double(nodes: noeuds, page_info: page))),
+               original_hash: coupe ? { 'errors' => [{ 'message' => erreur }] } : {})
+      end
+      tailles
+    end
+
+    def numeros
+      [].tap { |vus| described_class.on_dossiers(3399, Time.zone.parse('2000-01-01')) { |d| vus << d.number } }
+    end
+
+    it 'rend tous les dossiers, une seule fois, quand l\'API coupe une page trop lourde' do
+      tailles = simuler_api(total: 110, capacite: 35)
+
+      expect(numeros).to eq((1..110).to_a)
+      expect(tailles).to eq([100, 50, 25, 25, 25, 25, 25])
+    end
+
+    it 'garde la taille de page par défaut sans coupure' do
+      tailles = simuler_api(total: 110, capacite: 100)
+
+      expect(numeros.size).to eq(110)
+      expect(tailles).to eq([100, 100])
+    end
+
+    it 'signale un dossier illisible même seul, et continue' do
+      simuler_api(total: 2, capacite: 0)
+      allow(Rails.logger).to receive(:error)
+
+      expect(numeros).to eq([])
+      expect(Rails.logger).to have_received(:error).with(/3399.*délai/).twice
+    end
+
+    it 'ne redemande pas la page pour un dossier nul sans dépassement de délai' do
+      tailles = simuler_api(total: 3, capacite: 2, erreur: 'Not authorized')
+
+      expect(numeros).to eq([1, 2])
+      expect(tailles).to eq([100])
+    end
+  end
 end

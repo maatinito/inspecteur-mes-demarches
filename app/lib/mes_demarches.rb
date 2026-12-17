@@ -361,9 +361,9 @@ module MesDemarches
       }
     }
 
-    query DossiersModifies($demarche: Int!, $since: ISO8601DateTime!, $cursor: String) {
+    query DossiersModifies($demarche: Int!, $since: ISO8601DateTime!, $cursor: String, $first: Int) {
       demarche(number: $demarche) {
-        dossiers(updatedSince: $since, after: $cursor) {
+        dossiers(updatedSince: $since, after: $cursor, first: $first) {
           pageInfo {
               endCursor
               hasNextPage
