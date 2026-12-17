@@ -14,6 +14,8 @@
 
 - Sans `mapping:`, comportement inchangé dans les deux moteurs.
 - Ne pas incrémenter `version` de `GristSync` ni de `BaserowSync`.
+- Ajouter `grist_sync` à une démarche ne relance rien. Modifier ensuite son `mapping:` relance toutes les tâches `when_ok` des dossiers déjà passés par cette synchro (la version d'une tâche dépend de ses paramètres). Arrêter donc le mapping d'une démarche (type de subvention, montant accordé) avant de la publier.
+- Premier contrôle en réel : après la reprise de la 4113 (un dossier, sans montant accordé), la cellule « Montant accordé » doit être vide, pas à 0.
 - Garde-fous non destructifs : entrée écartée, avertissement journalisé, rien de bloqué.
 - Ni courriel, ni téléphone, ni IBAN, ni pièce jointe dans la table `Demandes`.
 - La table de démo `SUBVENTIONS` n'est pas modifiée.
