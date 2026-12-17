@@ -60,7 +60,48 @@ RSpec.describe GristSync do
   describe '#authorized_fields' do
     it 'includes :options' do
       checker = described_class.new(grist: { 'doc_id' => 'x', 'table_id' => 'y' })
-      expect(checker.authorized_fields).to include(:options)
+      expect(checker.authorized_fields).to include(:options, :mapping)
+    end
+  end
+
+  describe 'configuration du mapping' do
+    let(:grist) { { 'doc_id' => 'x', 'table_id' => 'y' } }
+
+    def coordonner(checker)
+      coordinateur = instance_double(MesDemarchesToGrist::SyncCoordinator, demarche_number: 999, sync_dossier: true)
+      arguments = nil
+      allow(MesDemarchesToGrist::SyncCoordinator).to receive(:new) do |*args, **kwargs|
+        arguments = [args, kwargs]
+        coordinateur
+      end
+      allow(checker).to receive(:must_check?).and_return(true)
+      checker.process(double('Demarche', id: 999), double('Dossier', number: 1))
+      arguments
+    end
+
+    it 'refuse un mapping qui n\'est pas une table' do
+      expect(described_class.new(grist:, mapping: 'x').errors).to include(a_string_starting_with('grist_sync : '))
+    end
+
+    it 'accepte stable_id et constante' do
+      expect(described_class.new(grist:, mapping: { 'A' => 1, 'B' => 'DIREN' }).errors).to be_empty
+    end
+
+    it 'transmet le mapping et un gabarit instancié par la tâche au coordinateur' do
+      args, kwargs = coordonner(described_class.new(grist:, mapping: { 'Service' => 'DIREN' }))
+
+      expect(args).to eq([999, grist, {}])
+      expect(kwargs[:mapping]).to eq('Service' => 'DIREN')
+      expect(kwargs[:gabarit].call('DIREN')).to eq('DIREN')
+    end
+
+    it 'ne transmet rien sans mapping' do
+      expect(coordonner(described_class.new(grist:))).to eq([[999, grist, {}], {}])
+    end
+
+    it 'sait dire si elle porte un mapping' do
+      expect(described_class.new(grist:, mapping: { 'A' => 1 })).to be_mapping
+      expect(described_class.new(grist:)).not_to be_mapping
     end
   end
 end

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'mapping_colonnes'
 require_relative 'mes_demarches_to_grist/sync_coordinator'
 require_relative 'mes_demarches_to_grist/data_extractor'
 require_relative 'mes_demarches_to_grist/field_filter'
@@ -23,6 +24,9 @@ require_relative 'mes_demarches_to_grist/avis_syncer'
 #     options:
 #       continuer_si_erreur: true
 #       supprimer_orphelins: true
+#     mapping:                         # Optionnel - table commune à plusieurs démarches
+#       Montant accordé: 146917        # stable_id (champ ou annotation privée)
+#       Service: DIREN                 # gabarit / constante
 class GristSync < FieldChecker
   def version
     super + 1
@@ -33,7 +37,7 @@ class GristSync < FieldChecker
   end
 
   def authorized_fields
-    super + %i[options]
+    super + %i[options mapping]
   end
 
   def initialize(*args)
@@ -48,7 +52,13 @@ class GristSync < FieldChecker
       @errors << "Configuration 'options.repetable_blocks' invalide ou vide sur grist_sync" if blocks.nil? || !blocks.is_a?(Array) || blocks.empty?
     end
 
+    @errors.concat(MappingColonnes.erreurs_de_config(@params[:mapping]).map { |erreur| "grist_sync : #{erreur}" }) if @params.key?(:mapping)
+
     @coordinator = nil
+  end
+
+  def mapping?
+    @params[:mapping].present?
   end
 
   def process(demarche, dossier)
@@ -61,7 +71,8 @@ class GristSync < FieldChecker
       @coordinator = MesDemarchesToGrist::SyncCoordinator.new(
         demarche.id,
         @params[:grist],
-        @params[:options] || {}
+        @params[:options] || {},
+        **options_mapping
       )
     end
 
@@ -72,5 +83,14 @@ class GristSync < FieldChecker
     Sentry.capture_exception(e, extra: { dossier: dossier.number, demarche: demarche.id })
 
     raise unless @params.dig(:options, 'continuer_si_erreur') == true
+  end
+
+  private
+
+  # Le gabarit s'instancie sur @dossier, posé par FieldChecker#process avant chaque synchronisation.
+  def options_mapping
+    return {} unless mapping?
+
+    { mapping: @params[:mapping], gabarit: ->(texte) { instanciate(texte) } }
   end
 end

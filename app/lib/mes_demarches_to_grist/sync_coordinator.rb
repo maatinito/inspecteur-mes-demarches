@@ -10,9 +10,12 @@ module MesDemarchesToGrist
   # - Upsert natif au lieu de find→create/update
   # - Blocs répétables : table liée via Ref:MainTable + formule Python
   class SyncCoordinator
+    # Types de colonne où le bloc `mapping:` admet un gabarit ou une constante.
+    TYPES_GABARIT = %w[Text Choice].freeze
+
     attr_reader :demarche_number, :grist_config, :options
 
-    def initialize(demarche_number, grist_config, options = {})
+    def initialize(demarche_number, grist_config, options = {}, mapping: nil, gabarit: nil)
       @demarche_number = demarche_number
       @grist_config = grist_config.is_a?(Hash) ? grist_config.deep_stringify_keys : grist_config
       @options = options.is_a?(Hash) ? options.deep_stringify_keys : options
@@ -35,6 +38,8 @@ module MesDemarchesToGrist
       end
 
       @dossier_col_id = @label_to_col_id['Dossier'] || 'Dossier'
+      @gabarit = gabarit
+      @mapping = construire_mapping(mapping) if mapping
     end
 
     def sync_dossier(dossier)
@@ -49,7 +54,8 @@ module MesDemarchesToGrist
       # 3. Extraire les données du dossier (clés = labels)
       data_extractor = DataExtractor.new(@field_metadata_by_label, @options,
                                          attachment_metadata: attachment_metadata,
-                                         block_columns: ->(label) { block_columns_by_label(label) })
+                                         block_columns: ->(label) { block_columns_by_label(label) },
+                                         mapping: @mapping, gabarit: @gabarit)
       extracted_data = data_extractor.extract_all(dossier)
 
       # 4. Convertir les clés labels → col_ids Grist
@@ -76,6 +82,13 @@ module MesDemarchesToGrist
     end
 
     private
+
+    # Construit une fois par passe : ses avertissements sont journalisés une fois.
+    def construire_mapping(config)
+      MappingColonnes.pour_demarche(config, @demarche_number,
+                                    colonnes: @field_metadata_by_label.transform_values { |meta| meta[:type] },
+                                    types_gabarit: TYPES_GABARIT, moteur: 'GristSync')
+    end
 
     def ensure_schema
       @schema_ensured = true

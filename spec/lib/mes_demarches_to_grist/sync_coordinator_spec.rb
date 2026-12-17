@@ -112,6 +112,58 @@ RSpec.describe MesDemarchesToGrist::SyncCoordinator do
     end
   end
 
+  context 'avec un mapping' do
+    def descripteur(stable_id, label)
+      double(id: Base64.urlsafe_encode64("Champ-#{stable_id}"), label:, __typename: 'TextChampDescriptor')
+    end
+
+    def coordinateur(mapping)
+      described_class.new(1536, grist_config, {}, mapping:, gabarit: ->(texte) { texte })
+    end
+
+    before do
+      revision = double(champ_descriptors: [descripteur(154_342, 'Coût total')],
+                        annotation_descriptors: [descripteur(146_917, 'Société retenue')])
+      resultat = double(data: double(demarche: double(draft_revision: revision, published_revision: nil)))
+      allow(MesDemarches).to receive(:query).and_return(resultat)
+      allow(Rails.logger).to receive(:warn)
+    end
+
+    it 'écrit les colonnes déclarées et signale une seule fois une colonne renommée dans Grist' do
+      champ = double('champ', id: Base64.urlsafe_encode64('Champ-146917'), label: 'Société retenue', __typename: 'TextChamp', value: 'Faaa')
+      dossier = dossier_double(champs: [champ])
+      coordinator = coordinateur('Importateur' => 146_917, 'Colonne renommée' => 154_342)
+      2.times { coordinator.sync_dossier(dossier) }
+
+      expect(table).to have_received(:upsert_records).twice do |records|
+        expect(records.first[:fields]).to include('importateur' => 'Faaa', 'statut' => 'accepte')
+      end
+      expect(Rails.logger).to have_received(:warn).with(/GristSync mapping: démarche 1536.*Colonne renommée/).once
+    end
+
+    it 'écrit une constante dans une colonne Choix et l\'ajoute à la liste' do
+      columns['service'] = { id: 'service', label: 'Service', type: 'Choice', isFormula: false }
+      widget_options['service'] = { choices: [] }.to_json
+      coordinateur('Service' => 'DIREN').sync_dossier(dossier_double)
+
+      expect(table).to have_received(:upsert_records) { |records| expect(records.first[:fields]['service']).to eq('DIREN') }
+      expect(table).to have_received(:update_column).with('service', { widgetOptions: { choices: ['DIREN'] }.to_json })
+    end
+
+    it 'écarte une constante sur une colonne à choix multiples' do
+      coordinateur('Instructeurs' => 'alain')
+
+      expect(Rails.logger).to have_received(:warn).with(/Instructeurs.*ChoiceList/)
+    end
+  end
+
+  it 'sans mapping, ne lit pas la révision de la démarche' do
+    allow(MesDemarches).to receive(:query)
+    coordinator
+
+    expect(MesDemarches).not_to have_received(:query)
+  end
+
   # Ajout à la volée des choix manquants (parité avec Baserow, qui crée les
   # options de ses colonnes select) : sans ça Grist affiche la valeur hors liste.
   describe 'choix des colonnes Choice/ChoiceList' do

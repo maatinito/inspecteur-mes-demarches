@@ -434,25 +434,25 @@ Une table **socle** a des colonnes communes à plusieurs démarches dont les cha
 
 **Deux formes de valeur :**
 
-- **Un nombre** est le `stable_id` d'un champ usager (`bin/describe_demarche <n>` les liste). Il survit au renommage du champ et donne une valeur typée. C'est la **seule forme admise** pour les colonnes fichier, date, nombre, téléphone, booléen, multi-choix ou lien.
+- **Un nombre** est le `stable_id` d'un champ usager ou d'une annotation privée (`bin/describe_demarche <n>` les liste). Il survit au renommage du champ et donne une valeur typée. C'est la **seule forme admise** pour les colonnes fichier, date, nombre, téléphone, booléen, multi-choix ou lien.
 - **Un texte** est un gabarit, avec la syntaxe habituelle du robot : `{Champ}`, `{préfixe;Champ;suffixe}` (préfixe et suffixe n'apparaissent que si le champ est rempli), ternaire `{Champ ? oui : non}`. Sans accolade, c'est une **constante** écrite sur toutes les lignes. Le résultat est toujours du texte : admis seulement sur les colonnes texte, texte long, choix unique, e-mail, URL. Un gabarit vide écrit une cellule vide.
 
 **Une constante seulement si le formulaire impose réellement la valeur** : `Service` (aucun champ ne le porte) ou la fonction du représentant quand le formulaire ne demande que le président. Pas pour une démarche dont les porteurs varient (maire, président, directeur).
 
-**Ce que change la présence d'un `mapping:`** (mode exclusif) : seules les colonnes déclarées sont écrites, plus les métadonnées système par leur nom (« Raison sociale », « Numéro TAHITI », « Date de dépôt »…) et, en DLNUF, la colonne propriétaire. Plus aucun appariement par libellé : un champ homonyme d'une colonne non déclarée n'est pas écrit, les annotations privées ne le sont pas non plus, ni les blocs répétables. Un champ connu de la démarche mais absent du dossier (masqué par une condition, ajouté après le dépôt) vide sa colonne.
+**Ce que change la présence d'un `mapping:`** (mode exclusif) : seules les colonnes déclarées sont écrites, plus les métadonnées système par leur nom (« Raison sociale », « Numéro TAHITI », « Date de dépôt »…) et, en DLNUF, la colonne propriétaire. Plus aucun appariement par libellé : un champ ou une annotation homonyme d'une colonne non déclarée n'est pas écrit, ni les blocs répétables. Un champ connu de la démarche mais absent du dossier (masqué par une condition, ajouté après le dépôt) vide sa colonne.
 
 **Garde-fous, tous non destructifs** : l'entrée est écartée (la colonne n'est jamais écrite) et un avertissement `BaserowSync mapping: démarche <n>, …` est journalisé une fois par passage, sans rien bloquer :
 
 1. colonne absente de la table ;
 2. gabarit sur une colonne d'un type non admis ;
 3. `stable_id` inconnu des révisions (brouillon et publiée) de la démarche ;
-4. `stable_id` d'une annotation privée (le socle ne reprend que ce que l'usager a saisi), ou d'un champ jamais synchronisé (bloc répétable, titre d'identité, titre de section, explication) ;
+4. `stable_id` d'un champ ou d'une annotation jamais synchronisé (bloc répétable, titre d'identité, titre de section, explication) ;
 5. libellé `{…}` d'un gabarit inconnu de la démarche — sans ce contrôle, un champ renommé viderait la cellule en silence. Sont acceptés : le libellé exact (y compris terminé par « ? »), un chemin pointé dont la racine est un libellé (`{N° Tahiti.adresse}`), un attribut du dossier en minuscules (`{number}`, `{demandeur.nom}`) ;
 6. texte fait uniquement de chiffres (`"140066"` entre guillemets) : gardé comme constante, mais signalé (« stable_id attendu ? »).
 
 Une valeur ni nombre ni texte (liste, décimal…) est une erreur de configuration du bloc.
 
-**À savoir :** un gabarit peut lire une annotation privée (le moteur de gabarit les trouve), ce qui sort de la règle « socle = saisie usager » ; une colonne composée (adresse + BP) ne se redécoupe pas au préremplissage d'un autre formulaire.
+**À savoir :** déclarer une annotation privée la rend visible de tous les lecteurs de la table. Dans une table partagée entre services, ne publier que ce qui leur est destiné (le socle DLNUF s'en tient à la saisie de l'usager). Une colonne composée (adresse + BP) ne se redécoupe pas au préremplissage d'un autre formulaire.
 
 **La table socle ne se construit pas avec le builder**, qui crée une colonne par champ d'une démarche. Elle se crée à la main ou par script, en respectant le contrat DLNUF (marqueur sur la colonne `Dossier`, colonnes de pièces en texte marquées `mes-demarches: reference=piece_justificative`, aucune colonne fichier). Ne jamais pointer le builder sur une table socle : il y ajouterait les colonnes de la démarche sous leurs libellés locaux.
 
