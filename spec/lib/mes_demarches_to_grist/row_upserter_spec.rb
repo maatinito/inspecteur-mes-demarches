@@ -39,6 +39,25 @@ RSpec.describe MesDemarchesToGrist::RowUpserter do
       end
     end
 
+    # Grist donne 0 à une colonne nombre absente d'une création : « pas de montant » deviendrait « 0 ».
+    it 'envoie explicitement un nombre vide à la création, sans les autres champs vides' do
+      field_metadata['Montant'] = { type: 'Int', id: 'Montant', isFormula: false }
+      allow(client).to receive(:list_records).and_return({ 'records' => [] })
+      expect(client).to receive(:upsert_records).with(
+        doc_id, table_id, [{ require: { 'Dossier' => 42 }, fields: { 'Dossier' => 42, 'Montant' => nil } }]
+      )
+
+      upserter.upsert_row(42, { 'Nom' => nil, 'Montant' => nil })
+    end
+
+    it 'envoie un montant à 0 à la création' do
+      field_metadata['Montant'] = { type: 'Int', id: 'Montant', isFormula: false }
+      allow(client).to receive(:list_records).and_return({ 'records' => [] })
+      expect(client).to receive(:upsert_records).with(doc_id, table_id, [hash_including(fields: hash_including('Montant' => 0))])
+
+      upserter.upsert_row(42, { 'Montant' => 0 })
+    end
+
     context 'when existing record is provided and no changes' do
       it 'skips upsert' do
         existing_record = {

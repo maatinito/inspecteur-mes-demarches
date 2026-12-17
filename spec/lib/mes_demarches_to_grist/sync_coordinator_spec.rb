@@ -150,6 +150,26 @@ RSpec.describe MesDemarchesToGrist::SyncCoordinator do
       expect(table).to have_received(:update_column).with('service', { widgetOptions: { choices: ['DIREN'] }.to_json })
     end
 
+    it 'laisse vide, à la création, une colonne nombre que la démarche ne fournit pas' do
+      columns['cout'] = { id: 'cout', label: 'Coût total', type: 'Int', isFormula: false, formula: '' }
+      columns['calcul'] = { id: 'calcul', label: 'Calcul', type: 'Int', isFormula: true, formula: '$cout' }
+      columns['defaut'] = { id: 'defaut', label: 'Défaut', type: 'Int', isFormula: false, formula: '5' }
+      coordinateur('Importateur' => 'X').sync_dossier(dossier_double)
+
+      expect(table).to have_received(:upsert_records) do |records|
+        expect(records.first[:fields]).to include('cout' => nil)
+        expect(records.first[:fields].keys).not_to include('calcul', 'defaut')
+      end
+    end
+
+    it 'ne touche pas, sur une ligne existante, une colonne nombre que la démarche ne fournit pas' do
+      columns['cout'] = { id: 'cout', label: 'Coût total', type: 'Int', isFormula: false, formula: '' }
+      allow(table).to receive(:find_by).and_return([{ 'id' => 1, 'fields' => { 'cout' => 12 } }])
+      coordinateur('Importateur' => 'X').sync_dossier(dossier_double)
+
+      expect(table).to have_received(:upsert_records) { |records| expect(records.first[:fields]).not_to have_key('cout') }
+    end
+
     it 'écarte une constante sur une colonne à choix multiples' do
       coordinateur('Instructeurs' => 'alain')
 

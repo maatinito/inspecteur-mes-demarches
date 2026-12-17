@@ -29,6 +29,7 @@ class MappingColonnes
   # @return [Array<String>] erreurs bloquantes de forme (chargement de la configuration)
   def self.erreurs_de_config(config)
     return ['mapping doit être une table « colonne: valeur »'] unless config.is_a?(Hash)
+    return ['mapping est vide'] if config.empty?
 
     config.reject { |_colonne, valeur| valeur.is_a?(Integer) || valeur.is_a?(String) }.map do |colonne, valeur|
       "mapping de « #{colonne} » : #{valeur.inspect} n'est ni un stable_id (entier) ni un gabarit (texte)"

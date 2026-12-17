@@ -67,6 +67,7 @@ module MesDemarchesToGrist
       # 6. Traiter les uploads de fichiers (seuls les nouveaux sont uploadés)
       syncable_data = process_file_uploads(syncable_data)
       ensure_choices(syncable_data)
+      syncable_data = nombres_non_fournis.merge(syncable_data) if @mapping && existing_record.nil?
 
       # 7. Upsert dans la table principale
       upserter = RowUpserter.new(@main_table, @options, @main_field_metadata, dossier_col_id: @dossier_col_id)
@@ -355,6 +356,13 @@ module MesDemarchesToGrist
         col_id = @label_to_col_id[key] || key
         result[col_id] = value
       end
+    end
+
+    # Table commune : une colonne nombre que la démarche ne fournit pas doit rester vide, or
+    # Grist lui donnerait 0 à la création. Les formules et valeurs par défaut sont respectées.
+    def nombres_non_fournis
+      @main_field_metadata.select { |_id, meta| RowUpserter::TYPES_NOMBRE.include?(meta[:type]) && !meta[:isFormula] && meta[:formula].blank? }
+                          .transform_values { nil }
     end
 
     def find_existing_record(dossier_number)

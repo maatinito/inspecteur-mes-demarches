@@ -83,6 +83,10 @@ RSpec.describe GristSync do
       expect(described_class.new(grist:, mapping: 'x').errors).to include(a_string_starting_with('grist_sync : '))
     end
 
+    it 'refuse un mapping vide, qui reviendrait à l\'appariement par libellé' do
+      expect(described_class.new(grist:, mapping: {}).errors).to include(/vide/)
+    end
+
     it 'accepte stable_id et constante' do
       expect(described_class.new(grist:, mapping: { 'A' => 1, 'B' => 'DIREN' }).errors).to be_empty
     end

@@ -9,6 +9,7 @@ module MesDemarchesToGrist
   # PUT /api/docs/{docId}/tables/{tableId}/records?noparse=true
   # avec { records: [{ require: {Dossier: n}, fields: data }] }
   class RowUpserter
+    TYPES_NOMBRE = %w[Int Integer Numeric].freeze
     RETRYABLE_STATUS_CODES = [408, 429, 500, 502, 503, 504].freeze
 
     def initialize(table, options = {}, field_metadata = {}, dossier_col_id: 'Dossier')
@@ -40,8 +41,9 @@ module MesDemarchesToGrist
 
         data = changed_data
       else
-        # Création : les nil sont écartés (rien à réinitialiser sur un nouveau record)
-        data = data.compact
+        # Création : les nil sont écartés (rien à réinitialiser sur un nouveau record), sauf
+        # ceux des nombres : Grist donne 0 à une colonne nombre absente de la création.
+        data = data.reject { |colonne, valeur| valeur.nil? && !nombre?(colonne) }
       end
 
       # Assurer que la colonne Dossier est dans les données, encodée selon son
@@ -60,6 +62,10 @@ module MesDemarchesToGrist
       find_record_id(dossier_number)
     rescue Grist::APIError => e
       handle_api_error(e, dossier_number, data, existing_record, attempt)
+    end
+
+    def nombre?(colonne)
+      TYPES_NOMBRE.include?(@field_metadata.dig(colonne, :type))
     end
 
     def find_record_id(dossier_number)
