@@ -253,5 +253,79 @@ RSpec.describe MesDemarchesToGrist::DataExtractor do
       expect(rows.first).to include('Ligne' => 1, 'Rubrique – numero' => 2131)
     end
   end
+
+  describe 'avec mapping' do
+    let(:field_metadata) do
+      {
+        'Montant accordé' => { type: 'Int', id: 'montant_accorde', isFormula: false },
+        'Type de subvention' => { type: 'Choice', id: 'type_de_subvention', isFormula: false },
+        'Service' => { type: 'Choice', id: 'service', isFormula: false },
+        'Coût total' => { type: 'Int', id: 'cout_total', isFormula: false },
+        'Commune' => { type: 'Text', id: 'commune', isFormula: false }
+      }
+    end
+    let(:mapping) do
+      instance_double(MappingColonnes, entrees: [
+                        MappingColonnes::Entree.new('Montant accordé', 146_917, nil),
+                        MappingColonnes::Entree.new('Type de subvention', 160_942, nil),
+                        MappingColonnes::Entree.new('Service', nil, 'DIREN'),
+                        MappingColonnes::Entree.new('Coût total', 154_342, nil)
+                      ])
+    end
+    let(:extractor) { described_class.new(field_metadata, {}, mapping:, gabarit: ->(texte) { texte }) }
+
+    before { allow(extractor).to receive(:extract_system_fields).and_return('Statut' => 'accepte') }
+
+    def champ(typename, label, stable_id, **attrs)
+      double(typename, __typename: typename, label:, id: Base64.urlsafe_encode64("Champ-#{stable_id}"), **attrs)
+    end
+
+    def montant(valeur)
+      champ('IntegerNumberChamp', 'Montant octroyé', 146_917, int_value: valeur)
+    end
+
+    def extraire(champs: [], annotations: [])
+      extractor.extract_all(double('Dossier', number: 42, champs:, annotations:))
+    end
+
+    it 'écrit une annotation privée déclarée par stable_id' do
+      expect(extraire(annotations: [montant(3_500_000)])[:main_table]['Montant accordé']).to eq(3_500_000)
+    end
+
+    it 'écrit un montant à zéro' do
+      expect(extraire(annotations: [montant(0)])[:main_table]['Montant accordé']).to eq(0)
+    end
+
+    it 'vide la cellule quand l\'annotation a été effacée' do
+      expect(extraire(annotations: [montant(nil)])[:main_table]).to include('Montant accordé' => nil)
+    end
+
+    it 'vide la cellule d\'une liste non remplie' do
+      liste = champ('DropDownListChamp', 'Type de subvention', 160_942, value: '')
+
+      expect(extraire(annotations: [liste])[:main_table]).to include('Type de subvention' => nil)
+    end
+
+    it 'écrit la constante et garde les métadonnées système' do
+      expect(extraire[:main_table]).to include('Service' => 'DIREN', 'Statut' => 'accepte')
+    end
+
+    it 'vide la cellule d\'un champ absent du dossier' do
+      expect(extraire[:main_table]).to include('Coût total' => nil)
+    end
+
+    it 'n\'écrit pas un champ homonyme d\'une colonne non déclarée' do
+      homonyme = champ('TextChamp', 'Commune', 150_000, value: 'Faaa')
+
+      expect(extraire(champs: [homonyme])[:main_table]).not_to have_key('Commune')
+    end
+
+    it 'ne produit aucun bloc répétable' do
+      ligne = double('Row', champs: [champ('TextChamp', 'Nom', 2, value: 'x')])
+      bloc = champ('RepetitionChamp', 'Bloc', 1, rows: [ligne])
+
+      expect(extraire(champs: [bloc])[:repetable_blocks]).to eq({})
+    end
+  end
 end
 # rubocop:enable Metrics/BlockLength

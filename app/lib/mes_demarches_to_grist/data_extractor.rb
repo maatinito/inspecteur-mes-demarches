@@ -24,11 +24,16 @@ module MesDemarchesToGrist
     # `block_columns` : ->(libellé du bloc) { { libellé de colonne => métadonnées } | nil },
     # fourni par le coordinateur pour remplir les sous-colonnes des champs
     # composites d'un bloc (appelé seulement si le bloc en contient).
-    def initialize(field_metadata, options = {}, attachment_metadata: {}, block_columns: nil)
+    # `mapping` : MappingColonnes ou nil. Déclaré, il rend l'extraction exclusive :
+    # métadonnées système + colonnes du mapping, sans appariement par libellé.
+    # `gabarit` : ->(String) { String }, instancie un gabarit pour le dossier courant.
+    def initialize(field_metadata, options = {}, attachment_metadata: {}, block_columns: nil, mapping: nil, gabarit: nil)
       @field_metadata = field_metadata
       @options = options
       @attachment_metadata = attachment_metadata || {}
       @block_columns = block_columns
+      @mapping = mapping
+      @gabarit = gabarit
     end
 
     def extract_all(dossier, _existing_row = nil)
@@ -41,6 +46,8 @@ module MesDemarchesToGrist
     private
 
     def extract_main_table(dossier)
+      return extract_system_fields(dossier).merge(extract_mapped(dossier)) if @mapping
+
       data = {}
       data.merge!(extract_system_fields(dossier))
       data.merge!(extract_champs(dossier))
@@ -97,18 +104,7 @@ module MesDemarchesToGrist
         field_name = champ.label
         next unless @field_metadata.key?(field_name)
 
-        grist_type = @field_metadata[field_name][:type]
-
-        value = if grist_type == 'Attachments'
-                  normalize_files(champ, @attachment_metadata[field_name])
-                else
-                  normalize_value(champ, grist_type)
-                end
-
-        # Les nil sont conservés : ils signifient « champ vidé côté Mes-Démarches »
-        # et déclenchent la réinitialisation de la cellule Grist dans RowUpserter.
-        # Exception : Attachments (nil = ne pas toucher, préservation des PJ).
-        data[field_name] = value unless grist_type == 'Attachments' && value.nil?
+        ecrire_colonne(data, field_name, champ)
       rescue *CHAMP_READ_ERRORS => e
         Rails.logger.warn("GristSync: champ #{field_name} illisible (#{champ.__typename}), cellule laissée intacte — #{e.message}")
       end
@@ -116,7 +112,39 @@ module MesDemarchesToGrist
       data
     end
 
+    # Colonnes du mapping. Un champ connu de la démarche mais absent du dossier (masqué
+    # par une condition, ajouté après le dépôt) vide la colonne ; un gabarit vide aussi.
+    def extract_mapped(dossier)
+      champs = MappingColonnes.index_par_stable_id(dossier.champs + dossier.annotations)
+      @mapping.entrees.each_with_object({}) do |entree, data|
+        if entree.gabarit
+          data[entree.colonne] = @gabarit.call(entree.gabarit).presence
+        elsif (champ = champs[entree.stable_id])
+          ecrire_colonne(data, entree.colonne, champ)
+        else
+          data[entree.colonne] = nil
+        end
+      rescue *CHAMP_READ_ERRORS => e
+        Rails.logger.warn("GristSync mapping: colonne #{entree.colonne} illisible, cellule laissée intacte — #{e.message}")
+      end
+    end
+
+    # Les nil sont conservés : ils signifient « champ vidé côté Mes-Démarches »
+    # et déclenchent la réinitialisation de la cellule Grist dans RowUpserter.
+    # Exception : Attachments (nil = ne pas toucher, préservation des PJ).
+    def ecrire_colonne(data, colonne, champ)
+      grist_type = @field_metadata[colonne][:type]
+      if grist_type == 'Attachments'
+        fichiers = normalize_files(champ, @attachment_metadata[colonne])
+        data[colonne] = fichiers unless fichiers.nil?
+      else
+        data[colonne] = normalize_value(champ, grist_type)
+      end
+    end
+
     def extract_repetable_blocks(dossier)
+      return {} if @mapping
+
       blocks_data = {}
 
       all_repetition_champs = find_all_repetition_champs(dossier.champs) +
