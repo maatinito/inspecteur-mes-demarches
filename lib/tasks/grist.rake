@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
 namespace :grist do
+  desc "Recopie dans Grist les dossiers existants d'une démarche, par ses seules tâches grist_sync avec mapping " \
+       '(rake "grist:recopier[3399]")'
+  task :recopier, %i[demarche] => :environment do |_task, args|
+    abort 'Usage : rake "grist:recopier[3399]"' if args[:demarche].to_i.zero?
+
+    resultat = MesDemarchesToGrist::Reprise.new(args[:demarche].to_i).call
+    puts "Démarche #{args[:demarche]} : #{resultat[:traites]} dossier(s) recopié(s), #{resultat[:erreurs].size} en erreur."
+    resultat[:erreurs].each { |numero, message| puts "  #{numero} : #{message}" }
+    exit 1 if resultat[:erreurs].any?
+  end
+
   desc "Purge les lignes héritées d'une table liée — celles dépourvues de numéro de ligne — pour les " \
        'seuls parents que le robot a déjà recopiés ' \
        '(rake "grist:purger_sans_ligne[doc_id,table,colonne_ligne,pour_de_vrai,colonne_parent]")'
