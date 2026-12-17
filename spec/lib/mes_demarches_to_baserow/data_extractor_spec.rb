@@ -756,5 +756,11 @@ RSpec.describe MesDemarchesToBaserow::DataExtractor do
       expect(extractor.extract_all(dossier_avec(nom, bloc))[:repetable_blocks]).to eq({})
     end
   end
+
+  it 'lit un champ « Date et heure », qui n\'expose que datetime_value' do
+    champ = double('DatetimeChamp', __typename: 'DatetimeChamp', label: 'Visite', datetime_value: '2026-03-01T08:30:00-10:00')
+
+    expect(described_class.new({}).send(:normalize_value, champ, 'date')).to eq('2026-03-01')
+  end
 end
 # rubocop:enable Metrics/BlockLength

@@ -377,6 +377,7 @@ module MesDemarchesToBaserow
       when 'IntegerNumberChamp' then champ.int_value
       when 'DecimalNumberChamp' then champ.decimal_value
       when 'DateChamp' then champ.date_value
+      when 'DatetimeChamp' then champ.datetime_value
       when 'CiviliteChamp' then champ.civilite_value
       when 'CheckboxChamp', 'YesNoChamp' then champ.checked
       else

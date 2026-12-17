@@ -70,7 +70,7 @@ ni modifiée : 12 de ses 19 lignes portent un service fictif.
 | Montant demandé | Entier | mapping |
 | Montant accordé | Entier | mapping, recopié tel que saisi par l'agent |
 | Montant attribué | Formule | « Montant accordé », vide si Statut = refuse ou sans_suite |
-| Année | Formule | année de (date de dépôt + 6 mois) : une demande déposée à partir du 1er juillet compte pour l'année suivante |
+| Année | Formule | année de (date de dépôt + 3 mois) : une demande déposée à partir du 1er octobre, heure de Tahiti, compte pour l'année suivante |
 | N° TAHITI entreprise | Formule | 6 premiers caractères du numéro TAHITI |
 
 Les métadonnées s'écrivent dès que la colonne existe : ne pas créer la colonne « Email usager »
@@ -89,15 +89,16 @@ croisés Grist, fondés sur « Montant attribué » et « N° TAHITI entreprise 
 | DIREN-AAP 2027 (4113) | 160942 (a) | 202136 | 176357 (a) | 202146 | 202145 | 157450 (a) |
 | SPAJ-AAP 2027 (4046) | **à confirmer** | 178422 | 179671 | 179688 | 179689 | 157450 (a) |
 | SPAJ-AAP 2026 (3742) | **à confirmer** | 178422 | 179671 | 179688 | 179689 | 157450 (a) |
-| Santé-AAP 2027 (4016) | **à confirmer** | 152154 | 155106 (a) | 152155 | 152156 | 155105 (a) |
-| DSFE-PAS 2027 (3238) | **à confirmer** | 140104 | 140105 | 140117 | 140118 | **à créer** |
+| Santé-AAP 2027 (4016) | Fonctionnement | 152154 | 155106 (a) | 152155 | 152156 | 155105 (a) |
+| DSFE-PAS 2027 (3238) | Fonctionnement | 140104 | 140105 | 140117 | 140118 | **à créer** |
 
 - **DIREN** : « Type de subvention » reste vide tant que l'agent ne l'a pas rempli. La
   description vient de l'annotation, car le formulaire a deux champs « Description du projet »
   selon le type de projet.
-- **SPAJ, Santé, DSFE** : Christian demande aux services. En attendant, la colonne n'est pas
-  déclarée pour ces démarches et reste vide.
-- **DSFE** : aucune annotation ne porte le montant accordé. Il faut l'ajouter à la 3238. Un
+- **Santé, DSFE** : toujours du fonctionnement, confirmé par les deux services.
+- **SPAJ** : type de subvention en attente. 4046 et 3742 ne sont pas lancées avant la réponse.
+- **DSFE** : aucune annotation ne porte le montant accordé. Il faut l'ajouter à la 3238, qui n'est
+  pas lancée avant. Un
   dossier clos ne reçoit pas une annotation ajoutée ensuite : les 26 déjà acceptés resteront
   sans montant dans Mes-Démarches. Plus l'ajout est tardif, plus ce nombre grandit (57 dossiers
   sont en instruction).
@@ -161,7 +162,7 @@ dossier n'est peut-être jamais repris.
    démarches.
 4. Contrôle par démarche : nombre de lignes = nombre de dossiers, total des montants accordés
    identique à celui de Mes-Démarches.
-5. Ajout du type pour SPAJ, Santé et DSFE, puis du montant DSFE, selon les réponses des services.
+5. Lancement du SPAJ (type de subvention) et de la DSFE (montant accordé) après réponse des services.
 
 ## Laissé au réalisateur
 
@@ -181,4 +182,7 @@ dossier n'est peut-être jamais repris.
    fixer) est une règle de la table, posée dans Grist.
 3. Les totaux écartent seulement les dossiers refusés et classés sans suite. Un montant accordé sur
    un dossier encore en instruction compte.
-4. Une colonne « Année » permet de choisir les demandes d'une année donnée (date de dépôt + 6 mois).
+4. Une colonne « Année » permet de choisir les demandes d'une année donnée (date de dépôt + 3 mois).
+5. La Santé est lancée en premier ; le SPAJ et la DSFE attendent leurs réponses.
+6. « Montant octroyé en millions ? » ne sert qu'à écrire « de francs » ou « francs » dans les arrêtés :
+   les montants sont déjà en francs.

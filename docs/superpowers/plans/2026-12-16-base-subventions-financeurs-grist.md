@@ -216,7 +216,7 @@ Colonnes : « Montant accordé » (`Int`), « Type de subvention » (`Choice`), 
 | Intitulé du projet, Description du projet | `intitule_du_projet`, `description_du_projet` | Text |
 | Coût total, Montant demandé, Montant accordé | `cout_total`, `montant_demande`, `montant_accorde` | Int |
 | Montant attribué | `montant_attribue` | Int, formule `None if $statut in ("refuse", "sans_suite") else $montant_accorde` |
-| Année | `annee` | Int, formule `$date_de_depot.year + (1 if $date_de_depot.month >= 7 else 0) if $date_de_depot else None` |
+| Année | `annee` | Int, formule `$date_de_depot.year + (1 if $date_de_depot.month >= 10 else 0) if $date_de_depot else None` |
 | N° TAHITI entreprise | `numero_tahiti_entreprise` | Text, formule `($numero_tahiti or "")[:6]` |
 
 - [ ] **Step 2 : avec l'accord de Christian, créer la table**, puis relire ses colonnes par l'API : 18 colonnes, aucune « Email usager ».
@@ -231,9 +231,11 @@ demandes_grist: &demandes_grist
     table_id: Demandes
 ```
 
-Pas de `continuer_si_erreur` : l'erreur remonte, `VerificationService#apply_task` la limite à cette tâche et le dossier est repris plus tard. Ajouter en dernière position de `when_ok` une tâche `grist_sync` pour 3337, 3399, 3485, 4113, 4046, 3742, 4016 et 3238, avec les identifiants du tableau de la spec. Valeurs de « Démarche » : les noms de ce tableau, par exemple `Sport-Invest (3399)`. Valeurs de « Service » : Sport, DIREN, SPAJ, Santé, DSFE. Ne pas déclarer « Type de subvention » pour 4046, 3742, 4016 et 3238, « Coût total » pour 3337, « Montant accordé » pour 3238.
+Pas de `continuer_si_erreur` : l'erreur remonte, `VerificationService#apply_task` la limite à cette tâche et le dossier est repris plus tard. Ajouter en dernière position de `when_ok` une tâche `grist_sync` pour 3337, 3399, 3485, 4113, 4046, 3742, 4016 et 3238, avec les identifiants du tableau de la spec. Valeurs de « Démarche » : les noms de ce tableau, par exemple `Sport-Invest (3399)`. Valeurs de « Service » : Sport, DIREN, SPAJ, Santé, DSFE. « Type de subvention » = Fonctionnement pour 4016 et 3238 ; ne pas le déclarer pour 4046 et 3742. Ne pas déclarer « Coût total » pour 3337.
 
-- [ ] **Step 4 : essai local** — `bundle exec rake "grist:recopier[3742]"` ; Expected : 23 traités, 0 erreur, aucun avertissement `GristSync mapping` dans le journal. C'est la démarche choisie par Christian pour voir la table se remplir.
+**SPAJ (4046, 3742) et DSFE (3238) : ne pas les lancer** avant d'avoir le type de subvention du SPAJ et l'annotation du montant accordé de la DSFE.
+
+- [ ] **Step 4 : essai local** — `bundle exec rake "grist:recopier[4016]"` (Santé) ; Expected : 61 traités (ou le nombre de dossiers du jour), 0 erreur, aucun avertissement `GristSync mapping` dans le journal.
 
 - [ ] **Step 5 : commit** du script — `docs(financeurs): script de création de la table Demandes`
 
@@ -245,7 +247,7 @@ Chaque étape attend l'accord de Christian.
 
 - [ ] **Step 1** : fusionner `grist-mapping` dans `dev`, pousser, attendre la CI verte et le redéploiement du robot de staging.
 - [ ] **Step 2** : copier les deux YAML dans `deployment/robot-mes-demarches-staging/configurations/`, vérifier avec `mc diff`, lancer `deployment/mirror_staging.sh`.
-- [ ] **Step 3** : sur le robot de staging, lancer `grist:recopier` pour les sept autres démarches.
+- [ ] **Step 3** : sur le robot de staging, lancer `grist:recopier` pour les autres démarches lancées (3337, 3399, 3485, 4113).
 - [ ] **Step 4 : contrôler** chaque démarche : nombre de lignes = nombre de dossiers Mes-Démarches ; somme de « Montant accordé » identique ; « Montant attribué » vide sur tous les refusés et sans suite.
 - [ ] **Step 5** : dans Grist, créer deux tableaux croisés sur « Montant attribué » : par service et type, et par « N° TAHITI entreprise ».
 - [ ] **Step 6** : modifier un montant accordé sur un dossier d'essai et vérifier sa mise à jour au passage suivant.

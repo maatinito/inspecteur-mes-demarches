@@ -239,8 +239,8 @@ module MesDemarchesToGrist
       case grist_type
       when 'Date'
         format_date_epoch(get_champ_value(champ))
-      when 'DateTime:UTC'
-        format_datetime_epoch(get_champ_value(champ))
+      when /\ADateTime/
+        format_datetime_epoch(get_champ_value(champ), fuseau_de(grist_type))
       when 'Bool'
         normalize_boolean(get_champ_value(champ))
       when 'ChoiceList'
@@ -286,6 +286,7 @@ module MesDemarchesToGrist
       when 'IntegerNumberChamp' then champ.int_value
       when 'DecimalNumberChamp' then champ.decimal_value
       when 'DateChamp' then champ.date_value
+      when 'DatetimeChamp' then champ.datetime_value
       when 'CiviliteChamp' then champ.civilite_value
       when 'CheckboxChamp', 'YesNoChamp' then champ.checked
       else
@@ -302,12 +303,19 @@ module MesDemarchesToGrist
       nil
     end
 
-    def format_datetime_epoch(datetime_string)
+    # Une valeur sans heure ni décalage (DateChamp) est placée dans le fuseau de la colonne,
+    # sinon Grist afficherait la veille.
+    def format_datetime_epoch(datetime_string, fuseau = Time.find_zone!('UTC'))
       return nil if datetime_string.blank?
 
-      DateTime.parse(datetime_string).to_time.to_i
+      fuseau.parse(datetime_string).to_i
     rescue ArgumentError
       nil
+    end
+
+    # « DateTime:Pacific/Tahiti » → fuseau de la colonne Grist (UTC s'il est absent ou inconnu).
+    def fuseau_de(grist_type)
+      Time.find_zone(grist_type.split(':', 2)[1].presence) || Time.find_zone!('UTC')
     end
 
     def normalize_boolean(value)

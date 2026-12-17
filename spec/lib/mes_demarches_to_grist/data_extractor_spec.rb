@@ -45,6 +45,31 @@ RSpec.describe MesDemarchesToGrist::DataExtractor do
     end
   end
 
+  # Un DatetimeChamp réel n'expose que `datetime_value` (alias GraphQL), jamais `value`.
+  describe 'champs date vers une colonne date et heure' do
+    let(:date) { double('DateChamp', __typename: 'DateChamp', label: 'Début', date_value: '2026-03-01') }
+    let(:date_heure) { double('DatetimeChamp', __typename: 'DatetimeChamp', label: 'Visite', datetime_value: '2026-03-01T08:30:00-10:00') }
+
+    def envoye(champ, type)
+      Time.zone.at(extractor.send(:normalize_value, champ, type)).utc.iso8601
+    end
+
+    it 'place une date à minuit dans le fuseau de la colonne' do
+      expect(envoye(date, 'DateTime:Pacific/Tahiti')).to eq('2026-03-01T10:00:00Z')
+      expect(envoye(date, 'DateTime:UTC')).to eq('2026-03-01T00:00:00Z')
+    end
+
+    it 'garde l\'instant d\'une date et heure, quel que soit le fuseau de la colonne' do
+      expect(envoye(date_heure, 'DateTime:Pacific/Tahiti')).to eq('2026-03-01T18:30:00Z')
+      expect(envoye(date_heure, 'DateTime:UTC')).to eq('2026-03-01T18:30:00Z')
+    end
+
+    it 'vide la cellule quand le champ est vide' do
+      vide = double('DatetimeChamp', __typename: 'DatetimeChamp', label: 'Visite', datetime_value: nil)
+      expect(extractor.send(:normalize_value, vide, 'DateTime:Pacific/Tahiti')).to be_nil
+    end
+  end
+
   describe '#normalize_boolean' do
     it 'returns true for oui' do
       expect(extractor.send(:normalize_boolean, 'oui')).to be true
