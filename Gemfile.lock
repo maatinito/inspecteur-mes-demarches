@@ -307,7 +307,7 @@ GEM
       timeout
     net-smtp (0.5.1)
       net-protocol
-    nio4r (2.7.5)
+    nio4r (2.8.1)
     nokogiri (1.19.5-x86_64-darwin)
       racc (~> 1.4)
     nokogiri (1.19.5-x86_64-linux-gnu)
@@ -334,7 +334,7 @@ GEM
       date
       stringio
     public_suffix (7.0.2)
-    puma (7.2.1)
+    puma (7.2.3)
       nio4r (~> 2.0)
     raabro (1.4.0)
     racc (1.8.1)
